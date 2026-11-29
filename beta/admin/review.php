@@ -16,7 +16,11 @@ if($_SERVER['REQUEST_METHOD']==='POST'){ ps_check_csrf(); $id=(int)($_POST['sub_
     elseif($act==='hold'){ $db->prepare("UPDATE verification_submissions SET status='hold' WHERE id=?")->execute([$id]); } } }
 $rows=$db->query("SELECT v.*,u.username,u.dob,TIMESTAMPDIFF(YEAR,u.dob,CURDATE()) AS age FROM verification_submissions v JOIN users u ON u.id=v.user_id WHERE v.status IN ('in_review','hold') ORDER BY v.submitted_at")->fetchAll();
 $GLOBALS['ps_pending']=count($rows); ps_header('Verification review — admin only',$user); ?>
-<h1>Verification review</h1><p class="muted">Separate from your profile. Compare the live selfie to the ID photo, check DOB is 18+. Approve or deny — either decision auto-deletes both images immediately. Hold keeps images only while genuinely ambiguous.</p>
+<h1>Verification review</h1>
+<p style="margin-bottom: 16px;">
+  <a class="btn btn-ghost" href="/admin/reports.php">View Community Reports &rarr;</a>
+</p>
+<p class="muted">Separate from your profile. Compare the live selfie to the ID photo, check DOB is 18+. Approve or deny — either decision auto-deletes both images immediately. Hold keeps images only while genuinely ambiguous.</p>
 <?php if(!$rows) echo '<p>No pending verifications.</p>'; ?>
 <?php foreach($rows as $r): ?><div class="card">
 <b><?=ps_e($r['username'])?></b> — DOB <?=ps_e($r['dob'])?> (age <?=ps_e($r['age'])?>) — submitted <?=ps_e($r['submitted_at'])?> — <?=ps_e($r['status'])?><br>

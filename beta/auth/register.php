@@ -19,5 +19,5 @@ $user=ps_user(); ps_header('Sign up',$user); ?>
 <label>Date of birth<input type="date" name="dob" required></label>
 <label>Password<input type="password" name="password" required minlength="8"></label>
 <button>Sign up</button></form>
-<p class="muted">By signing up you agree to the beta terms: 18+, real people only, no fake profiles, no nudity on public profiles.</p>
+<p class="muted">By signing up you agree to the <a href="/terms.php">Terms of Service</a> and <a href="/privacy.php">Privacy Policy</a>: 18+, real people only, no fake profiles, no nudity on public profiles.</p>
 <?php ps_footer(); ?>

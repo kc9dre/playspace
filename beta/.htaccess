@@ -1,9 +1,20 @@
-# Play Space beta — beta.play-space.net
+# Play Space — play-space.net
 RewriteEngine On
 RewriteCond %{HTTPS} off
 RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
 # No directory listing; block direct access to private/ and config
 Options -Indexes
-<FilesMatch "^(config\.php|\.htaccess)$">Require all denied</FilesMatch>
-php_value upload_max_filesize 5M
-php_value post_max_size 6M
+<FilesMatch "^(config\.php|\.htaccess)$">
+  Require all denied
+</FilesMatch>
+
+# Only set php_value if mod_php is loaded (prevents 500 on PHP-FPM / suPHP)
+<IfModule mod_php7.c>
+  php_value upload_max_filesize 5M
+  php_value post_max_size 6M
+</IfModule>
+<IfModule mod_php.c>
+  php_value upload_max_filesize 5M
+  php_value post_max_size 6M
+</IfModule>
