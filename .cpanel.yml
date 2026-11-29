@@ -1,0 +1,7 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/playspac/public_html/
+    - /bin/rsync -av --exclude='config.php' beta/ $DEPLOYPATH
+    - /bin/chmod 700 ${DEPLOYPATH}private 2>/dev/null || true
+    - /bin/chmod 700 ${DEPLOYPATH}uploads 2>/dev/null || true
