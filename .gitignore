@@ -9,7 +9,8 @@ beta/private/verification/*
 beta/uploads/*
 !beta/uploads/.gitkeep
 
-# Logs and system files
+# Logs, archives, and system files
 *.log
+*.zip
 .DS_Store
 Thumbs.db

@@ -1,9 +1,11 @@
 # Play Space — play-space.net
+DirectoryIndex index.php index.html
+
 RewriteEngine On
 RewriteCond %{HTTPS} off
 RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
 
-# No directory listing; block direct access to private/ and config
+# No directory listing; block direct access to config
 Options -Indexes
 <FilesMatch "^(config\.php|\.htaccess)$">
   Require all denied

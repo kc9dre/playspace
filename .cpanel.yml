@@ -2,6 +2,9 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/playspac/public_html/
-    - /bin/rsync -av --exclude='config.php' beta/ $DEPLOYPATH
-    - /bin/chmod 700 ${DEPLOYPATH}private 2>/dev/null || true
-    - /bin/chmod 700 ${DEPLOYPATH}uploads 2>/dev/null || true
+    - /bin/rsync -rlDv --no-perms --no-owner --no-group --exclude='config.php' beta/ $DEPLOYPATH
+    - /bin/chmod 755 $DEPLOYPATH
+    - /bin/find $DEPLOYPATH -type d -exec /bin/chmod 755 {} +
+    - /bin/find $DEPLOYPATH -type f -exec /bin/chmod 644 {} +
+    - /bin/chmod 700 ${DEPLOYPATH}private
+    - /bin/chmod 700 ${DEPLOYPATH}uploads
