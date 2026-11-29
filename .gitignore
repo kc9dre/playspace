@@ -8,6 +8,7 @@ beta/private/verification/*
 !beta/private/verification/.gitkeep
 beta/uploads/*
 !beta/uploads/.gitkeep
+!beta/uploads/.htaccess
 
 # Logs, archives, and system files
 *.log

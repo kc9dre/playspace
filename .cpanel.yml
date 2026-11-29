@@ -1,10 +1,18 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/playspac/public_html/
-    - /bin/rsync -rlDv --no-perms --no-owner --no-group --exclude='config.php' beta/ $DEPLOYPATH
-    - /bin/chmod 755 $DEPLOYPATH
-    - /bin/find $DEPLOYPATH -type d -exec /bin/chmod 755 {} +
-    - /bin/find $DEPLOYPATH -type f -exec /bin/chmod 644 {} +
-    - /bin/chmod 700 ${DEPLOYPATH}private
-    - /bin/chmod 700 ${DEPLOYPATH}uploads
+    - export DEPLOYPATH=/home/playspac/public_html
+    - /bin/cp -Rf beta/admin $DEPLOYPATH/
+    - /bin/cp -Rf beta/assets $DEPLOYPATH/
+    - /bin/cp -Rf beta/auth $DEPLOYPATH/
+    - /bin/cp -Rf beta/lib $DEPLOYPATH/
+    - /bin/cp -Rf beta/private $DEPLOYPATH/
+    - /bin/cp -Rf beta/uploads $DEPLOYPATH/
+    - /bin/cp -f beta/.htaccess $DEPLOYPATH/.htaccess
+    - /bin/cp -f beta/private/.htaccess $DEPLOYPATH/private/.htaccess
+    - /bin/cp -f beta/uploads/.htaccess $DEPLOYPATH/uploads/.htaccess
+    - /bin/cp -f beta/*.php $DEPLOYPATH/
+    - /bin/cp -f beta/config.php.example $DEPLOYPATH/
+    - /bin/chmod 755 $DEPLOYPATH $DEPLOYPATH/admin $DEPLOYPATH/assets $DEPLOYPATH/auth $DEPLOYPATH/lib
+    - /bin/chmod 644 $DEPLOYPATH/.htaccess $DEPLOYPATH/*.php $DEPLOYPATH/config.php.example $DEPLOYPATH/admin/*.php $DEPLOYPATH/assets/* $DEPLOYPATH/auth/*.php $DEPLOYPATH/lib/*.php
+    - /bin/chmod 700 $DEPLOYPATH/private $DEPLOYPATH/uploads
