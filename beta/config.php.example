@@ -1,0 +1,11 @@
+<?php
+// Copy to config.php on the server (NEVER commit config.php). Fill from cPanel > MySQL Databases.
+return [
+  'db_host' => 'localhost',
+  'db_name' => 'playspac_psbeta',
+  'db_user' => 'playspac_psbeta',
+  'db_pass' => 'PUT_DB_PASSWORD_HERE',
+  'site_name' => 'Play Space',
+  'site_url' => 'https://beta.play-space.net',
+  'admin_username' => '', // David's username; is_admin is also set in DB
+];

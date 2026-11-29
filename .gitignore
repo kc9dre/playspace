@@ -1,0 +1,15 @@
+# Credentials and local environment configuration
+beta/config.php
+.env
+*.local
+
+# Sensitive uploads and verification images
+beta/private/verification/*
+!beta/private/verification/.gitkeep
+beta/uploads/*
+!beta/uploads/.gitkeep
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db

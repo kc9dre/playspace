@@ -1,0 +1,11 @@
+/* Play Space beta — black + gold, phone-first */
+:root{--bg:#0d0d0d;--card:#171717;--gold:#d4af37;--gold2:#b8912a;--text:#f2f2f2;--muted:#a8a8a8;--line:#2a2a2a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,sans-serif}
+a{color:var(--gold)} .top{position:sticky;top:0;background:#000;border-bottom:1px solid var(--gold);padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.brand{color:var(--gold);font-weight:800;text-decoration:none;font-size:20px} nav a{margin-right:12px;text-decoration:none;color:var(--text)}
+.wrap{max-width:640px;margin:0 auto;padding:16px} .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+input,textarea,select{width:100%;padding:10px;margin:6px 0 12px;background:#0d0d0d;color:var(--text);border:1px solid var(--line);border-radius:8px}
+button,.btn{background:var(--gold);color:#000;border:0;padding:11px 16px;border-radius:8px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.btn-ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)} .muted{color:var(--muted)} .badge{background:var(--gold);color:#000;border-radius:10px;padding:0 7px;font-size:13px}
+video{width:100%;border-radius:10px;background:#000} .pill{display:inline-block;border:1px solid var(--gold);border-radius:20px;padding:2px 10px;margin:2px;font-size:13px}
+h1,h2{color:var(--gold)} label{font-weight:600}
