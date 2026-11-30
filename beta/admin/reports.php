@@ -40,9 +40,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
       elseif($t_type === 'message') $target_user_id = (int)$db->query("SELECT user_id FROM messages WHERE id=$t_id")->fetchColumn();
 
       if($target_user_id > 0 && $target_user_id !== (int)$user['id']){
-        $db->prepare("UPDATE users SET verified=0, verification_status='denied' WHERE id=?")->execute([$target_user_id]);
+        ps_ensure_sor_schema();
+        $db->prepare("UPDATE users SET verified=0, verification_status='denied', is_banned=1, ban_reason='Banned via moderation report' WHERE id=?")->execute([$target_user_id]);
         $db->prepare("UPDATE reports SET status='actioned' WHERE id=?")->execute([$rid]);
-        $msg = "User #$target_user_id unverified / banned and report actioned.";
+        $msg = "User #$target_user_id permanently banned and report actioned.";
       }
     }
   }

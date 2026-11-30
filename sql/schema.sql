@@ -1,5 +1,5 @@
--- Play Space beta — MySQL 5.7+/MariaDB, utf8mb4. Run in cPanel > phpMyAdmin (import).
--- Create DB first in cPanel > MySQL Databases, e.g. playspac_psbeta, user playspac_psbeta.
+-- Play Space — MySQL 5.7+/MariaDB, utf8mb4. Run in cPanel > phpMyAdmin (import).
+-- Create DB first in cPanel > MySQL Databases, e.g. playspac_main, user playspac_main.
 CREATE TABLE IF NOT EXISTS users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(40) NOT NULL UNIQUE,
@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS users (
   verified TINYINT(1) NOT NULL DEFAULT 0,
   verified_at DATETIME NULL,
   verification_status ENUM('none','pending','approved','denied','hold') NOT NULL DEFAULT 'none',
+  sor_checked TINYINT(1) NOT NULL DEFAULT 0,
+  sor_checked_at DATETIME NULL,
+  is_banned TINYINT(1) NOT NULL DEFAULT 0,
+  ban_reason VARCHAR(255) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS profiles (
@@ -26,6 +30,7 @@ CREATE TABLE IF NOT EXISTS verification_submissions (
   user_id INT UNSIGNED NOT NULL, id_type VARCHAR(40) NOT NULL DEFAULT 'government_id',
   id_path VARCHAR(255) NULL, selfie_path VARCHAR(255) NULL,
   status ENUM('in_review','approved','denied','hold') NOT NULL DEFAULT 'in_review',
+  sor_checked TINYINT(1) NOT NULL DEFAULT 0,
   deny_reason VARCHAR(500) NULL, submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   reviewed_at DATETIME NULL, reviewed_by INT UNSIGNED NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -96,4 +101,5 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- First admin: after creating David's account via register, run:
--- UPDATE users SET is_admin=1 WHERE username='YOUR_USERNAME';
+-- UPDATE users SET is_admin=1, verified=1, verification_status='approved' WHERE username='YOUR_USERNAME';
+-- Note: Existing databases are auto-migrated by lib/db.php to add sor_checked, sor_checked_at, is_banned, ban_reason.

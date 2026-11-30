@@ -27,18 +27,50 @@ function ps_db(){
     http_response_code(503);
     die('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setup Required — Play Space</title><link rel="stylesheet" href="/assets/style.css"></head><body><main class="wrap"><h1>Play Space — Database Setup Needed</h1><div class="card"><p>The site files are live, and only database configuration remains:</p><ol><li>In cPanel &rarr; <b>File Manager</b> &rarr; open <code>public_html</code>.</li><li>Copy or rename <code>config.php.example</code> to <code>config.php</code>.</li><li>Edit <code>config.php</code> with your MySQL database name, username, and password.</li></ol></div></main></body></html>');
   }
+  $opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
   try {
-    $pdo = new PDO(
-      "mysql:host={$c['db_host']};dbname={$c['db_name']};charset=utf8mb4",
-      $c['db_user'],
-      $c['db_pass'],
-      [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
-    );
+    $pdo = new PDO("mysql:host={$c['db_host']};dbname={$c['db_name']};charset=utf8mb4", $c['db_user'], $c['db_pass'], $opts);
   } catch (PDOException $e) {
+    // Auto-retry over TCP (127.0.0.1) if 'localhost' Unix socket failed
+    if ($c['db_host'] === 'localhost' && strpos($e->getMessage(), '2002') !== false) {
+      try {
+        $pdo = new PDO("mysql:host=127.0.0.1;dbname={$c['db_name']};charset=utf8mb4", $c['db_user'], $c['db_pass'], $opts);
+        return $pdo;
+      } catch (PDOException $e2) {
+        $e = $e2;
+      }
+    }
+    $m = $e->getMessage();
+    if (stripos($m, 'driver') !== false) {
+      $detail = 'The PHP <code>pdo_mysql</code> extension is not enabled. In cPanel &rarr; <b>Select PHP Version</b> &rarr; <b>Extensions</b>, check <b>pdo_mysql</b> (or <b>nd_pdo_mysql</b>).';
+    } elseif (strpos($m, '1049') !== false) {
+      $detail = 'MySQL error 1049 — Unknown database <code>' . ps_e($c['db_name']) . '</code>. Check the exact database name under cPanel &rarr; MySQL Databases (including the <code>playspac_</code> prefix).';
+    } elseif (strpos($m, '1044') !== false) {
+      $detail = 'MySQL error 1044 — User <code>' . ps_e($c['db_user']) . '</code> does not have access to database <code>' . ps_e($c['db_name']) . '</code>. Check the "Current Databases" table in cPanel &rarr; MySQL Databases to make sure that user is listed right next to that database.';
+    } elseif (strpos($m, '1045') !== false) {
+      $detail = 'MySQL error 1045 — Wrong username or password for <code>' . ps_e($c['db_user']) . '</code>. Make sure <code>db_user</code> includes <code>playspac_</code>, and keep <code>db_pass</code> inside single quotes <code>\'...\'</code> (escape any <code>\'</code> or <code>\\</code> in the password, or reset the MySQL user password in cPanel).';
+    } else {
+      $detail = 'MySQL error code: <code>' . ps_e($e->getCode()) . '</code>.';
+    }
     http_response_code(503);
-    die('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Database Connection Error — Play Space</title><link rel="stylesheet" href="/assets/style.css"></head><body><main class="wrap"><h1>Database Connection Error</h1><div class="card"><p>Could not connect to MySQL. Double-check <code>db_name</code>, <code>db_user</code>, and <code>db_pass</code> in <code>public_html/config.php</code>, and ensure the user was added to the database with ALL PRIVILEGES in cPanel.</p></div></main></body></html>');
+    die('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Database Connection Error — Play Space</title><link rel="stylesheet" href="/assets/style.css"></head><body><main class="wrap"><h1>Database Connection Error</h1><div class="card"><p>' . $detail . '</p></div></main></body></html>');
   }
   return $pdo;
+}
+
+// Lightweight one-time schema migration for existing live databases (adds SOR & ban columns if missing).
+function ps_ensure_sor_schema(){
+  if(!empty($_SESSION['_sor_schema_ok'])) return;
+  $db = ps_db();
+  $chk = $db->query("SHOW COLUMNS FROM users LIKE 'sor_checked'")->fetch();
+  if(!$chk){
+    $db->exec("ALTER TABLE users ADD COLUMN sor_checked TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN sor_checked_at DATETIME NULL, ADD COLUMN is_banned TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN ban_reason VARCHAR(255) NULL");
+  }
+  $chk2 = $db->query("SHOW COLUMNS FROM verification_submissions LIKE 'sor_checked'")->fetch();
+  if(!$chk2){
+    $db->exec("ALTER TABLE verification_submissions ADD COLUMN sor_checked TINYINT(1) NOT NULL DEFAULT 0");
+  }
+  $_SESSION['_sor_schema_ok'] = 1;
 }
 
 function ps_e($s){ return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
