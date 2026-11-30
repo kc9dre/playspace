@@ -1,4 +1,17 @@
 <?php
+$ps_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') == 443);
+@ini_set('session.gc_maxlifetime', '2592000'); // 30-day multi-device persistence
+if (PHP_VERSION_ID >= 70300) {
+  session_set_cookie_params([
+    'lifetime' => 2592000,
+    'path'     => '/',
+    'secure'   => $ps_https,
+    'httponly' => true,
+    'samesite' => 'Lax',
+  ]);
+} else {
+  session_set_cookie_params(2592000, '/; samesite=Lax', '', $ps_https, true);
+}
 session_start();
 require_once __DIR__.'/db.php';
 
@@ -52,49 +65,73 @@ function ps_get_partners($user_id){
   return $s->fetchAll();
 }
 
-function ps_header($title, $user=null){
-  $c=ps_config();
+function ps_nav_active($needle){
+  $cur = $_SERVER['SCRIPT_NAME'] ?? '';
+  return (strpos($cur, $needle) !== false) ? 'active' : '';
+}
+
+function ps_header($title, $user=null, $wide=false){
+  $c = ps_config();
+  $GLOBALS['_ps_header_user'] = $user;
+  $pending_ver = $GLOBALS['ps_pending'] ?? null;
+  $open_rep = null;
+  if($user && !empty($user['is_admin'])){
+    try {
+      $db = ps_db();
+      if($pending_ver === null){
+        $pending_ver = (int)$db->query("SELECT COUNT(*) FROM verification_submissions v JOIN users u ON u.id=v.user_id WHERE v.status IN ('in_review','hold') AND u.is_banned=0")->fetchColumn();
+      }
+      $open_rep = (int)$db->query("SELECT COUNT(*) FROM reports WHERE status='open'")->fetchColumn();
+    } catch(Exception $e) {}
+  }
 ?>
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title><?=ps_e($title)?> — <?=ps_e($c['site_name']??'Play Space')?></title>
   <link rel="icon" type="image/png" href="/assets/favicon.png">
   <link rel="apple-touch-icon" href="/assets/favicon.png">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
-<body>
+<body class="<?=$user ? 'has-dock' : ''?>">
 <header class="top">
-  <a class="brand" href="/">
-    <img class="brand-logo" src="/assets/logo.png" alt="">
-    <span><?=ps_e($c['site_name']??'Play Space')?></span>
-  </a>
-  <nav>
+  <div class="top-inner">
+    <a class="brand" href="/">
+      <img class="brand-logo" src="/assets/logo.png" alt="">
+      <span><?=ps_e($c['site_name']??'Play Space')?></span>
+    </a>
     <?php if($user): ?>
-      <a href="/feed.php">Feed</a>
-      <a href="/cruise.php">Cruise</a>
-      <a href="/connect.php">Connect</a>
-      <a href="/events.php">Events</a>
-      <a href="/messages.php">Messages</a>
-      <a href="/profile.php">Profile</a>
-      <?php if($user['is_admin']): ?>
-        <a href="/admin/review.php">Review <span class="badge"><?=ps_e($GLOBALS['ps_pending']??'')?></span></a>
-        <a href="/admin/reports.php">Reports</a>
-      <?php endif; ?>
-      <a href="/auth/logout.php">Log out</a>
+      <nav class="desktop-tabs" aria-label="Main navigation">
+        <a class="<?=ps_nav_active('/feed.php')?>" href="/feed.php">Feed</a>
+        <a class="<?=ps_nav_active('/cruise.php')?>" href="/cruise.php">Cruise</a>
+        <a class="<?=ps_nav_active('/connect.php')?>" href="/connect.php">Connect</a>
+        <a class="<?=ps_nav_active('/events.php')?>" href="/events.php">Events</a>
+        <a class="<?=ps_nav_active('/messages.php')?>" href="/messages.php">Messages</a>
+        <a class="<?=ps_nav_active('/profile.php')?>" href="/profile.php">Profile</a>
+      </nav>
+      <div class="top-util">
+        <?php if($user['is_admin']): ?>
+          <a class="<?=ps_nav_active('/admin/review.php')?>" href="/admin/review.php">Review<?php if(!empty($pending_ver)): ?> <span class="badge"><?=(int)$pending_ver?></span><?php endif; ?></a>
+          <a class="<?=ps_nav_active('/admin/reports.php')?>" href="/admin/reports.php">Reports<?php if(!empty($open_rep)): ?> <span class="badge"><?=(int)$open_rep?></span><?php endif; ?></a>
+        <?php endif; ?>
+        <a class="logout-link" href="/auth/logout.php">Log out</a>
+      </div>
     <?php else: ?>
-      <a href="/auth/login.php">Log in</a>
-      <a href="/auth/register.php">Sign up</a>
+      <nav class="top-util">
+        <a href="/auth/login.php">Log in</a>
+        <a class="btn" style="padding:7px 14px; font-size:13px;" href="/auth/register.php">Sign up</a>
+      </nav>
     <?php endif; ?>
-  </nav>
+  </div>
 </header>
-<main class="wrap">
+<main class="wrap <?=$wide ? 'wrap-wide' : ''?>">
 <?php
 }
 
 function ps_footer(){
+  $user = $GLOBALS['_ps_header_user'] ?? null;
 ?>
 </main>
 <footer class="foot">
@@ -102,6 +139,34 @@ function ps_footer(){
   <p>18+ only &bull; No ads &bull; No coins &bull; No fake profiles</p>
   <p><a href="/terms.php">Terms of Service</a> &bull; <a href="/privacy.php">Privacy Policy</a></p>
 </footer>
+<?php if($user): ?>
+<nav class="mobile-dock" aria-label="Mobile navigation">
+  <a class="<?=ps_nav_active('/feed.php')?>" href="/feed.php">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+    <span>Feed</span>
+  </a>
+  <a class="<?=ps_nav_active('/cruise.php')?>" href="/cruise.php">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+    <span>Cruise</span>
+  </a>
+  <a class="<?=ps_nav_active('/connect.php')?>" href="/connect.php">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>Connect</span>
+  </a>
+  <a class="<?=ps_nav_active('/events.php')?>" href="/events.php">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>Events</span>
+  </a>
+  <a class="<?=ps_nav_active('/messages.php')?>" href="/messages.php">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>Chat</span>
+  </a>
+  <a class="<?=ps_nav_active('/profile.php')?>" href="/profile.php">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>Profile</span>
+  </a>
+</nav>
+<?php endif; ?>
 </body>
 </html>
 <?php

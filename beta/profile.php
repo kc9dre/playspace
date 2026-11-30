@@ -214,7 +214,7 @@ $out_reqs = $db->prepare("
 $out_reqs->execute([$user['id']]);
 $outgoing = $out_reqs->fetchAll();
 
-ps_header('Profile', $user);
+ps_header('Profile', $user, true);
 ?>
 <h1><?=ps_e($user['display_name'] ?: $user['username'])?></h1>
 <p>
@@ -226,8 +226,10 @@ ps_header('Profile', $user);
 <?php if($msg): ?><p style="color: #28a745; font-weight: bold;"><?=ps_e($msg)?></p><?php endif; ?>
 <?php if($err): ?><p style="color: #dc3545; font-weight: bold;"><?=ps_e($err)?></p><?php endif; ?>
 
+<div class="split-layout">
+<section style="min-width:0;">
 <!-- Edit Profile Form -->
-<form method="post" class="card">
+<form method="post" class="card" style="margin-top:0;">
   <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
   <input type="hidden" name="action" value="save_profile">
   
@@ -258,9 +260,11 @@ ps_header('Profile', $user);
 
   <p><button>Save Profile</button></p>
 </form>
+</section>
 
+<aside style="min-width:0;">
 <!-- Partner Linking Section -->
-<h2>Linked Partners</h2>
+<h2 style="margin-top:0;">Linked Partners</h2>
 <p class="muted">
   Partner linking allows couples or poly groups to link profiles. Accounts never merge, and either partner can unlink anytime. Partner read-only access never gives access to private DMs.
 </p>
@@ -358,5 +362,7 @@ ps_header('Profile', $user);
 <p class="muted" style="font-size: 13px; margin-top: 20px;">
   Public profile pic is not required to be a face pic. Your verification selfie is private and never posted.
 </p>
+</aside>
+</div>
 
 <?php ps_footer(); ?>
