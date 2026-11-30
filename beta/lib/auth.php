@@ -61,11 +61,16 @@ function ps_header($title, $user=null){
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title><?=ps_e($title)?> — <?=ps_e($c['site_name']??'Play Space')?></title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/favicon.png">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><?=ps_e($c['site_name']??'Play Space')?></a>
+  <a class="brand" href="/">
+    <img class="brand-logo" src="/assets/logo.png" alt="">
+    <span><?=ps_e($c['site_name']??'Play Space')?></span>
+  </a>
   <nav>
     <?php if($user): ?>
       <a href="/feed.php">Feed</a>
@@ -93,7 +98,8 @@ function ps_footer(){
 ?>
 </main>
 <footer class="foot">
-  <p>Play Space &mdash; 18+ only. No ads. No coins. No fake profiles.</p>
+  <p><b style="color:var(--gold);">Play Space</b> &mdash; Where real adults come to play &mdash; verified &amp; free.</p>
+  <p>18+ only &bull; No ads &bull; No coins &bull; No fake profiles</p>
   <p><a href="/terms.php">Terms of Service</a> &bull; <a href="/privacy.php">Privacy Policy</a></p>
 </footer>
 </body>

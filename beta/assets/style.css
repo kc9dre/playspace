@@ -32,7 +32,14 @@ a:hover { text-decoration: underline; }
   flex-wrap: wrap;
   z-index: 100;
 }
-.brand { color: var(--gold); font-weight: 800; font-size: 20px; letter-spacing: 0.5px; }
+.brand { color: var(--gold); font-weight: 800; font-size: 20px; letter-spacing: 0.6px; display: inline-flex; align-items: center; gap: 9px; }
+.brand:hover { text-decoration: none; opacity: 0.92; }
+.brand-logo { width: 34px; height: 34px; object-fit: contain; display: block; flex-shrink: 0; }
+.hero-brand { text-align: center; padding: 12px 0 8px; }
+.hero-logo { width: 176px; height: 176px; object-fit: contain; display: block; margin: 0 auto 2px; }
+.hero-title { font-size: 30px; font-weight: 900; letter-spacing: 3px; margin: 0; color: var(--gold); }
+.hero-tagline { font-size: 17px; color: var(--text); margin: 6px auto 18px; max-width: 460px; }
+.hero-cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 nav a { margin-right: 12px; color: var(--text); font-weight: 500; font-size: 15px; }
 nav a:hover { color: var(--gold); text-decoration: none; }
 .wrap {
