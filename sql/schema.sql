@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS profiles (
   user_id INT UNSIGNED PRIMARY KEY,
-  display_name VARCHAR(80) NOT NULL, bio TEXT, role VARCHAR(40) DEFAULT '',
+  display_name VARCHAR(120) NOT NULL, bio TEXT, role VARCHAR(500) DEFAULT '',
   height_in TINYINT NULL, age_display TINYINT NULL,
   cat_cruising TINYINT(1) DEFAULT 1, cat_fwb TINYINT(1) DEFAULT 1, cat_social TINYINT(1) DEFAULT 1,
   cat_swingers TINYINT(1) DEFAULT 0, cat_kink TINYINT(1) DEFAULT 0,

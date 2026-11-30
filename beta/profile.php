@@ -5,8 +5,15 @@ ps_require_verified();
 $user = ps_user();
 $db = ps_db();
 
-$msg = '';
+$msg = !empty($_GET['saved']) ? 'Profile updated.' : '';
 $err = '';
+
+// Safe UTF-8 string length clamp (works even if PHP mbstring extension is disabled on shared cPanel)
+function ps_clip($str, $max){
+  $str = trim((string)$str);
+  if(function_exists('mb_substr')) return mb_substr($str, 0, $max, 'UTF-8');
+  return substr($str, 0, $max);
+}
 
 // Check if viewing another member's profile: ?u=username
 $view_username = trim($_GET['u'] ?? '');
@@ -18,6 +25,7 @@ $is_own_profile = empty($view_username) || (strtolower($view_username) === strto
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
   ps_check_csrf();
   $action = $_POST['action'] ?? 'save_profile';
+  try {
 
   // GDPR Art. 15 & 20: Right of Access & Data Portability (Machine-readable JSON export)
   if($action === 'export_my_data'){
@@ -97,24 +105,48 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
 
   // 1. Save profile details & category toggles
   elseif($action === 'save_profile'){
-    $disp = trim($_POST['display_name'] ?? '');
-    if($disp === '') $disp = $user['username'];
-    $db->prepare('UPDATE profiles SET display_name=?, bio=?, role=?, age_display=?, cat_cruising=?, cat_fwb=?, cat_social=?, cat_swingers=?, cat_kink=?, explicit_optin=? WHERE user_id=?')
-      ->execute([
-        $disp,
-        $_POST['bio'] ?? '',
-        $_POST['role'] ?? '',
-        !empty($_POST['age_display']) ? 1 : 0,
-        !empty($_POST['cat_cruising']) ? 1 : 0,
-        !empty($_POST['cat_fwb']) ? 1 : 0,
-        !empty($_POST['cat_social']) ? 1 : 0,
-        !empty($_POST['cat_swingers']) ? 1 : 0,
-        !empty($_POST['cat_kink']) ? 1 : 0,
-        !empty($_POST['explicit_optin']) ? 1 : 0,
-        $user['id']
+    $disp = ps_clip($_POST['display_name'] ?? '', 120);
+    if($disp === '') $disp = ps_clip($user['username'], 120);
+    $bio  = trim((string)($_POST['bio'] ?? ''));
+    $role = ps_clip($_POST['role'] ?? '', 500);
+    $age_disp = !empty($_POST['age_display']) ? 1 : 0;
+    $c_cruise = !empty($_POST['cat_cruising']) ? 1 : 0;
+    $c_fwb    = !empty($_POST['cat_fwb']) ? 1 : 0;
+    $c_social = !empty($_POST['cat_social']) ? 1 : 0;
+    $c_swing  = !empty($_POST['cat_swingers']) ? 1 : 0;
+    $c_kink   = !empty($_POST['cat_kink']) ? 1 : 0;
+    $exp_opt  = !empty($_POST['explicit_optin']) ? 1 : 0;
+
+    try {
+      $stmt_save = $db->prepare("
+        INSERT INTO profiles (user_id, display_name, bio, role, age_display, cat_cruising, cat_fwb, cat_social, cat_swingers, cat_kink, explicit_optin)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+          display_name=VALUES(display_name),
+          bio=VALUES(bio),
+          role=VALUES(role),
+          age_display=VALUES(age_display),
+          cat_cruising=VALUES(cat_cruising),
+          cat_fwb=VALUES(cat_fwb),
+          cat_social=VALUES(cat_social),
+          cat_swingers=VALUES(cat_swingers),
+          cat_kink=VALUES(cat_kink),
+          explicit_optin=VALUES(explicit_optin)
+      ");
+      $stmt_save->execute([
+        $user['id'], $disp, $bio, $role, $age_disp,
+        $c_cruise, $c_fwb, $c_social, $c_swing, $c_kink, $exp_opt
       ]);
-    $msg = 'Profile updated.';
-    $user = ps_user();
+    } catch (PDOException $pe) {
+      // Fallback if live DB still has legacy VARCHAR(40)/VARCHAR(80) or missing age_display column
+      $db->prepare('UPDATE profiles SET display_name=?, bio=?, role=?, cat_cruising=?, cat_fwb=?, cat_social=?, cat_swingers=?, cat_kink=?, explicit_optin=? WHERE user_id=?')
+        ->execute([
+          ps_clip($disp, 80), $bio, ps_clip($role, 40),
+          $c_cruise, $c_fwb, $c_social, $c_swing, $c_kink, $exp_opt, $user['id']
+        ]);
+    }
+    header('Location: /profile.php?saved=1');
+    exit;
   }
 
   // 2. Send partner link request
@@ -191,6 +223,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     $link_id = (int)($_POST['link_id'] ?? 0);
     $db->prepare("DELETE FROM partner_links WHERE id=? AND (requester_id=? OR partner_id=?)")->execute([$link_id, $user['id'], $user['id']]);
     $msg = 'Partner unlinked.';
+  }
+  } catch (Throwable $ex) {
+    $err = 'Could not save changes (DB error ' . $ex->getCode() . '). Please try shorter text or refresh.';
   }
 }
 
@@ -311,7 +346,7 @@ ps_header('Profile', $user, true);
       <input type="hidden" name="action" value="save_profile">
 
       <label>Display Name
-        <input name="display_name" value="<?=ps_e($user['display_name'] ?? '')?>">
+        <input name="display_name" maxlength="120" value="<?=ps_e($user['display_name'] ?? '')?>">
       </label>
 
       <label>Bio / About You <span class="muted" style="font-weight:normal; font-size:12px;">(Do not post medical records or third-party personal info)</span>
@@ -319,7 +354,7 @@ ps_header('Profile', $user, true);
       </label>
 
       <label>Role / Seeking
-        <input name="role" value="<?=ps_e($user['role'] ?? '')?>" placeholder="e.g. Switch, Explorer, Discreet">
+        <input name="role" maxlength="500" value="<?=ps_e($user['role'] ?? '')?>" placeholder="e.g. Switch, Explorer, Discreet">
       </label>
 
       <label style="display: block; margin: 8px 0 12px;">
