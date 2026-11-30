@@ -5,6 +5,7 @@ Allow: /auth/register.php
 Allow: /auth/login.php
 Allow: /terms.php
 Allow: /privacy.php
+Allow: /invite.php
 Allow: /sitemap.xml
 Disallow: /admin/
 Disallow: /auth/logout.php

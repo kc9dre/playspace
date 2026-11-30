@@ -125,6 +125,14 @@ ps_header('Connect', $user, true);
       <?php endforeach; ?>
       <?php if(empty($members)) echo '<p class="muted" style="margin:0;">No other verified members listed yet.</p>'; ?>
     </div>
+
+    <div style="border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px;">
+      <b style="color: var(--gold); font-size: 14px;">Invite Someone on the Down Low</b>
+      <p class="muted" style="font-size: 12px; margin: 4px 0 10px;">
+        Displays only <b>"Private Invite"</b> on SMS/iMessage lock screens (no adult text or photos).
+      </p>
+      <button type="button" class="btn-ghost" style="width: 100%; font-size: 13px;" onclick="var u='<?=ps_e(rtrim((ps_config()['site_url'] ?? 'https://play-space.net'), '/') . '/invite.php')?>',b=this;navigator.clipboard.writeText(u).then(function(){b.textContent='Copied Discreet Link ✓';setTimeout(function(){b.textContent='Copy Discreet Invite Link';},2500);});">Copy Discreet Invite Link</button>
+    </div>
   </aside>
 </div>
 

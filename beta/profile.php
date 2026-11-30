@@ -462,6 +462,20 @@ ps_header('Profile', $user, true);
       </form>
     </details>
 
+    <!-- Discreet Stealth Invite Card -->
+    <div class="card" style="margin-top: 14px;">
+      <h3 style="margin-top: 0;">Invite Discreetly (Stealth Preview)</h3>
+      <p class="muted" style="font-size: 13px; margin-top: 0;">
+        Text or DM this link to a partner or trusted friend. On lock screens (iMessage, SMS, WhatsApp), it shows only <b>"Private Invite"</b> with zero adult words or photos.
+      </p>
+      <input id="stealthInviteInput" readonly value="<?=ps_e(rtrim((ps_config()['site_url'] ?? 'https://play-space.net'), '/') . '/invite.php')?>" onclick="this.select()" style="font-size: 14px; margin-bottom: 10px;">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" onclick="var u=document.getElementById('stealthInviteInput').value,s=document.getElementById('copyInviteStatus');navigator.clipboard.writeText(u).then(function(){s.textContent='Copied ✓';setTimeout(function(){s.textContent='';},2500);});">Copy Discreet Link</button>
+        <button type="button" class="btn-ghost" onclick="var u=document.getElementById('stealthInviteInput').value;if(navigator.share){navigator.share({title:'Private Invite',url:u}).catch(function(){});}else{navigator.clipboard.writeText(u);}">Share</button>
+        <span id="copyInviteStatus" style="align-self: center; font-size: 13px; font-weight: bold; color: var(--gold);"></span>
+      </div>
+    </div>
+
     <p class="muted" style="font-size: 13px; margin-top: 20px;">
       Public profile pic is not required to be a face pic. Your verification selfie is private and never posted.
     </p>
