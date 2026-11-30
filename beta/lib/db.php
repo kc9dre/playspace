@@ -60,7 +60,7 @@ function ps_db(){
 
 // Lightweight one-time schema migration for existing live databases (adds SOR, ban, consent & widens profile text columns).
 function ps_ensure_sor_schema(){
-  if(!empty($_SESSION['_sor_schema_v4'])) return;
+  if(!empty($_SESSION['_sor_schema_v5'])) return;
   try {
     $db = ps_db();
     $chk = $db->query("SHOW COLUMNS FROM users LIKE 'sor_checked'")->fetch();
@@ -85,7 +85,29 @@ function ps_ensure_sor_schema(){
     }
     // Widen role (was VARCHAR(40), which caused MySQL 1406 HTTP 500 when typing >40 chars!) and display_name
     $db->exec("ALTER TABLE profiles MODIFY COLUMN display_name VARCHAR(120) NOT NULL, MODIFY COLUMN role VARCHAR(500) DEFAULT ''");
-    $_SESSION['_sor_schema_v4'] = 1;
+
+    // Shared community-grown Role / Seeking tags
+    $db->exec("CREATE TABLE IF NOT EXISTS role_tags (
+      id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      tag VARCHAR(40) NOT NULL,
+      tag_key VARCHAR(40) NOT NULL UNIQUE,
+      created_by INT UNSIGNED NULL,
+      use_count INT UNSIGNED NOT NULL DEFAULT 1,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+    $seed_tags = [
+      'Solo', 'Partnered / Couple', 'Discreet', 'Exploring / Curious',
+      'Open-Minded', 'Host-Friendly', 'Drinks First', 'FWB',
+      'Play Partner', 'Switch', 'Top / Dom', 'Bottom / Sub',
+      'Soft Swap', 'Full Swap'
+    ];
+    $ins = $db->prepare("INSERT IGNORE INTO role_tags (tag, tag_key, use_count) VALUES (?, ?, 5)");
+    foreach($seed_tags as $st){
+      $ins->execute([$st, strtolower($st)]);
+    }
+
+    $_SESSION['_sor_schema_v5'] = 1;
   } catch (Throwable $e) {
     // Never crash page load if ALTER privilege is restricted
   }

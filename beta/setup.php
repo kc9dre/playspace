@@ -44,17 +44,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     $c_kink   = !empty($_POST['cat_kink']) ? 1 : 0;
     $exp_opt  = !empty($_POST['explicit_optin']) ? 1 : 0;
 
-    // Build Role / Seeking from selected chips + optional custom note
-    $role_parts = [];
-    if(!empty($_POST['vibe_chips']) && is_array($_POST['vibe_chips'])){
-      foreach($_POST['vibe_chips'] as $vc){
-        $vc = trim((string)$vc);
-        if($vc !== '') $role_parts[] = $vc;
-      }
-    }
-    $role_note = trim((string)($_POST['role_note'] ?? ''));
-    if($role_note !== '') $role_parts[] = $role_note;
-    $role = ps_setup_clip(implode(' • ', $role_parts), 500);
+    // Build Role / Seeking from selected community tags + any newly added custom tags
+    $role = ps_save_role_tags($_POST['role_tags'] ?? [], $_POST['custom_tags'] ?? '', $user['id']);
     if($role === '' && !empty($user['role'])) $role = ps_setup_clip($user['role'], 500);
 
     // Build Bio from prompt cards or freeform text
@@ -191,40 +182,28 @@ ps_header('Guided Profile Setup', $user);
     </label>
   </section>
 
-  <!-- STEP 3: Vibe & Seeking -->
+  <!-- STEP 3: Vibe & Seeking (Shared Community Tags) -->
   <section class="card setup-step" data-step="3" data-title="Step 3 of 5 — Vibe & Seeking" style="display: none;">
     <h2 style="margin-top: 0;">How would you describe your vibe?</h2>
-    <p class="muted" style="font-size: 14px;">Tap any that fit (or add your own note below). This fills in your Role / Seeking line.</p>
+    <p class="muted" style="font-size: 14px;">Tap any tags that fit, or add your own — new tags you create become available to other members too.</p>
 
+    <?php
+      $all_tags = ps_get_role_tags();
+      $cur_tag_keys = array_map('strtolower', ps_parse_role_tags($user['role'] ?? ''));
+    ?>
     <div class="setup-chips">
-      <?php
-      $core_chips = ['Solo', 'Partnered / Couple', 'Discreet', 'Exploring / Curious', 'Open-Minded', 'Host-Friendly'];
-      foreach($core_chips as $ch):
+      <?php foreach($all_tags as $rt):
+        $checked = in_array(strtolower($rt['tag']), $cur_tag_keys, true);
       ?>
         <label class="setup-chip">
-          <input type="checkbox" name="vibe_chips[]" value="<?=ps_e($ch)?>">
-          <span><?=ps_e($ch)?></span>
+          <input type="checkbox" name="role_tags[]" value="<?=ps_e($rt['tag'])?>" <?=$checked ? 'checked' : ''?>>
+          <span><?=ps_e($rt['tag'])?></span>
         </label>
       <?php endforeach; ?>
     </div>
 
-    <div id="branchLifestyle" style="margin-top: 12px; display: none;">
-      <div class="muted" style="font-size: 12px; margin-bottom: 6px; font-weight: 600;">Opt-in space tags:</div>
-      <div class="setup-chips">
-        <?php
-        $opt_chips = ['Switch', 'Top / Dom', 'Bottom / Sub', 'Play Partner', 'Soft Swap', 'Full Swap'];
-        foreach($opt_chips as $ch):
-        ?>
-          <label class="setup-chip">
-            <input type="checkbox" name="vibe_chips[]" value="<?=ps_e($ch)?>">
-            <span><?=ps_e($ch)?></span>
-          </label>
-        <?php endforeach; ?>
-      </div>
-    </div>
-
-    <label style="display: block; margin-top: 14px;">Anything specific you're seeking? (Optional)
-      <input name="role_note" maxlength="250" placeholder="e.g. Looking for chill drinks first, or a weekend play buddy">
+    <label style="display: block; margin-top: 14px;">+ Add your own tag(s) <span class="muted" style="font-weight: normal; font-size: 12px;">(comma-separated, shared with community)</span>
+      <input name="custom_tags" maxlength="120" placeholder="e.g. Weekend Only, Rope Bunny, Brat">
     </label>
   </section>
 

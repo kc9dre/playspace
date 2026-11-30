@@ -70,6 +70,67 @@ function ps_nav_active($needle){
   return (strpos($cur, $needle) !== false) ? 'active' : '';
 }
 
+function ps_get_role_tags(){
+  ps_ensure_sor_schema();
+  try {
+    return ps_db()->query('SELECT id, tag, tag_key, use_count FROM role_tags ORDER BY use_count DESC, tag ASC LIMIT 120')->fetchAll();
+  } catch (Throwable $e) {
+    return [];
+  }
+}
+
+function ps_parse_role_tags($role_str){
+  $role_str = trim((string)$role_str);
+  if($role_str === '') return [];
+  $parts = preg_split('/\s*(?:•|\x{2022}|,|\|)\s*/u', $role_str);
+  $out = [];
+  foreach($parts as $p){
+    $p = trim($p);
+    if($p !== '') $out[] = $p;
+  }
+  return $out;
+}
+
+function ps_save_role_tags($selected_arr, $custom_raw, $user_id){
+  ps_ensure_sor_schema();
+  $db = ps_db();
+  $items = [];
+  if(is_array($selected_arr)){
+    foreach($selected_arr as $s) $items[] = (string)$s;
+  }
+  $custom_raw = trim((string)$custom_raw);
+  if($custom_raw !== ''){
+    foreach(explode(',', $custom_raw) as $c) $items[] = trim($c);
+  }
+
+  $clean = [];
+  $seen = [];
+  foreach($items as $raw){
+    // Allow letters, numbers, spaces, /, -, &, +, '
+    $t = preg_replace('/[^\p{L}\p{N}\s\/\-\&\+\']/u', '', trim($raw));
+    $t = preg_replace('/\s+/', ' ', $t);
+    $t = function_exists('mb_substr') ? mb_substr($t, 0, 36, 'UTF-8') : substr($t, 0, 36);
+    $t = trim($t);
+    if($t === '' || strlen($t) < 2) continue;
+    $k = function_exists('mb_strtolower') ? mb_strtolower($t, 'UTF-8') : strtolower($t);
+    if(isset($seen[$k])) continue;
+    $seen[$k] = true;
+    $clean[] = [$t, $k];
+  }
+
+  $ins = $db->prepare('INSERT INTO role_tags (tag, tag_key, created_by, use_count) VALUES (?, ?, ?, 1) ON DUPLICATE KEY UPDATE use_count = use_count + 1');
+  $out_tags = [];
+  foreach($clean as $pair){
+    try {
+      $ins->execute([$pair[0], $pair[1], (int)$user_id]);
+    } catch (Throwable $e) {}
+    $out_tags[] = $pair[0];
+  }
+
+  $joined = implode(' • ', $out_tags);
+  return function_exists('mb_substr') ? mb_substr($joined, 0, 500, 'UTF-8') : substr($joined, 0, 500);
+}
+
 function ps_header($title, $user=null, $wide=false, $seo=[]){
   if($user){
     header('Cache-Control: private, no-store, no-cache, must-revalidate');

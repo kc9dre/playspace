@@ -102,6 +102,14 @@ CREATE TABLE IF NOT EXISTS reports (
   reason VARCHAR(500) NOT NULL, status ENUM('open','reviewed','actioned') NOT NULL DEFAULT 'open',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS role_tags (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  tag VARCHAR(40) NOT NULL,
+  tag_key VARCHAR(40) NOT NULL UNIQUE,
+  created_by INT UNSIGNED NULL,
+  use_count INT UNSIGNED NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- First admin: after creating David's account via register, run:
 -- UPDATE users SET is_admin=1, verified=1, verification_status='approved' WHERE username='YOUR_USERNAME';
 -- Note: Existing databases are auto-migrated by lib/db.php to add sor_checked, sor_checked_at, is_banned, ban_reason.

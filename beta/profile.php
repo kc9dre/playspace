@@ -108,7 +108,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     $disp = ps_clip($_POST['display_name'] ?? '', 120);
     if($disp === '') $disp = ps_clip($user['username'], 120);
     $bio  = trim((string)($_POST['bio'] ?? ''));
-    $role = ps_clip($_POST['role'] ?? '', 500);
+    $role = ps_save_role_tags($_POST['role_tags'] ?? [], $_POST['custom_tags'] ?? '', $user['id']);
     $age_disp = !empty($_POST['age_display']) ? 1 : 0;
     $c_cruise = !empty($_POST['cat_cruising']) ? 1 : 0;
     $c_fwb    = !empty($_POST['cat_fwb']) ? 1 : 0;
@@ -260,8 +260,14 @@ if(!$is_own_profile){
   <p>
     <span class="badge" style="background:#28a745; color:#fff;">Verified 18+ ✓</span>
     <?php if(!empty($member['public_age'])): ?> &bull; Age <?=(int)$member['public_age']?><?php endif; ?>
-    <?php if($member['role']): ?> &bull; <b><?=ps_e($member['role'])?></b><?php endif; ?>
   </p>
+  <?php $m_role_tags = ps_parse_role_tags($member['role'] ?? ''); if(!empty($m_role_tags)): ?>
+    <p style="margin-top: -6px;">
+      <?php foreach($m_role_tags as $mrt): ?>
+        <span class="pill"><?=ps_e($mrt)?></span>
+      <?php endforeach; ?>
+    </p>
+  <?php endif; ?>
 
   <div class="card">
     <b>About:</b>
@@ -357,8 +363,23 @@ ps_header('Profile', $user, true);
         <textarea name="bio" rows="3"><?=ps_e($user['bio'] ?? '')?></textarea>
       </label>
 
-      <label>Role / Seeking
-        <input name="role" maxlength="500" value="<?=ps_e($user['role'] ?? '')?>" placeholder="e.g. Switch, Explorer, Discreet">
+      <label>Role / Seeking Tags <span class="muted" style="font-weight:normal; font-size:12px;">(Tap to select, or add new tags below for everyone)</span></label>
+      <?php
+        $all_role_tags = ps_get_role_tags();
+        $my_tag_keys = array_map('strtolower', ps_parse_role_tags($user['role'] ?? ''));
+      ?>
+      <div class="setup-chips" style="margin: 6px 0 12px;">
+        <?php foreach($all_role_tags as $rt):
+          $checked = in_array(strtolower($rt['tag']), $my_tag_keys, true);
+        ?>
+          <label class="setup-chip">
+            <input type="checkbox" name="role_tags[]" value="<?=ps_e($rt['tag'])?>" <?=$checked ? 'checked' : ''?>>
+            <span><?=ps_e($rt['tag'])?></span>
+          </label>
+        <?php endforeach; ?>
+      </div>
+      <label>+ Add New Tag(s) <span class="muted" style="font-weight:normal; font-size:12px;">(comma-separated — becomes available to other members)</span>
+        <input name="custom_tags" maxlength="120" placeholder="e.g. Weekend Only, Good Listener, Night Owl">
       </label>
 
       <label style="display: block; margin: 8px 0 12px;">

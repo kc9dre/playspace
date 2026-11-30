@@ -47,6 +47,13 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
       }
     }
   }
+
+  // Allow admin to delete an inappropriate/spammy user-submitted role tag
+  if(!empty($_POST['delete_role_tag_id'])){
+    $tid = (int)$_POST['delete_role_tag_id'];
+    $db->prepare('DELETE FROM role_tags WHERE id=?')->execute([$tid]);
+    $msg = "Community role tag #$tid deleted.";
+  }
 }
 
 $reports = $db->query("
@@ -94,6 +101,21 @@ ps_header('Moderation Reports — Admin', $user);
     </div>
   <?php endforeach; ?>
 <?php endif; ?>
+
+<details class="card" style="margin-top: 24px;">
+  <summary style="cursor: pointer; color: var(--gold); font-weight: bold;">Manage Shared Role / Seeking Tags</summary>
+  <p class="muted" style="font-size: 13px;">Delete any spammy or inappropriate member-created tags.</p>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+    <?php foreach(ps_get_role_tags() as $rt): ?>
+      <form method="post" style="display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px;" onsubmit="return confirm('Delete tag <?=ps_e($rt['tag'])?>?');">
+        <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+        <input type="hidden" name="delete_role_tag_id" value="<?=$rt['id']?>">
+        <span style="font-size: 13px;"><?=ps_e($rt['tag'])?> <span class="muted">(<?=(int)$rt['use_count']?>)</span></span>
+        <button style="padding: 2px 7px; min-height: 22px; font-size: 11px; background: #dc3545; color: #fff;">&times;</button>
+      </form>
+    <?php endforeach; ?>
+  </div>
+</details>
 
 <p style="margin-top: 24px;">
   <a class="btn btn-ghost" href="/admin/review.php">&larr; Back to Verification Queue</a>
