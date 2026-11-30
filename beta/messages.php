@@ -219,7 +219,7 @@ ps_header('Messages', $user, true);
   <!-- Active Conversation Thread + Composer -->
   <section style="min-width: 0;">
     <?php if($current_conv): ?>
-      <div class="card" style="padding: 10px 14px; margin-top: 0; margin-bottom: 12px; background: #1f1f1f;">
+      <div class="card" style="padding: 10px 14px; margin-top: 0; margin-bottom: 12px; background: #1a1829;">
         <b>
           <?php
             if($current_conv['kind'] === 'community') echo ps_e($current_conv['name']) . ' (Community Chat)';
@@ -245,7 +245,7 @@ ps_header('Messages', $user, true);
         <?php foreach($msgs as $m):
           $isSelf = ((int)$m['user_id'] === (int)$user['id']);
         ?>
-          <div class="card" style="margin: 8px 0; border-left: 3px solid <?= $isSelf ? 'var(--gold)' : '#444' ?>;">
+          <div class="card" style="margin: 8px 0; border-left: 3px solid <?= $isSelf ? 'var(--accent)' : 'var(--line)' ?>;">
             <div style="display: flex; justify-content: space-between; align-items: baseline;">
               <span>
                 <b><?=ps_e($m['display_name'] ?: $m['username'])?></b>
@@ -316,7 +316,7 @@ ps_header('Messages', $user, true);
           var card = document.createElement('div');
           card.className = 'card';
           card.style.margin = '8px 0';
-          card.style.borderLeft = '3px solid ' + (m.is_self ? 'var(--gold)' : '#444');
+          card.style.borderLeft = '3px solid ' + (m.is_self ? 'var(--accent)' : 'var(--line)');
 
           var head = document.createElement('div');
           head.style.display = 'flex';

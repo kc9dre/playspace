@@ -1,12 +1,15 @@
-/* Play Space — black + gold, responsive phone-first + desktop app layout */
+/* Play Space — After-Hours Plum & Silver, responsive phone-first + desktop app layout */
 :root {
-  --bg: #0d0d0d;
-  --card: #171717;
-  --gold: #d4af37;
-  --gold2: #b8912a;
-  --text: #f2f2f2;
-  --muted: #a8a8a8;
-  --line: #2a2a2a;
+  --bg: #0a0a10;
+  --nav: #050509;
+  --card: #14131f;
+  --accent: #8b4fe0;
+  --accent-text: #ffffff;
+  --trim: #d7c4ff;
+  --gold: #d7c4ff; /* Legacy alias mapped to soft orchid-silver trim */
+  --text: #f1effa;
+  --muted: #a19cb8;
+  --line: #2c2942;
 }
 * { box-sizing: border-box; }
 body {
@@ -22,16 +25,16 @@ body {
 body.has-dock {
   padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
 }
-a { color: var(--gold); text-decoration: none; }
+a { color: var(--trim); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 /* Sticky Header */
 .top {
   position: sticky;
   top: 0;
-  background: rgba(0, 0, 0, 0.94);
+  background: rgba(5, 5, 9, 0.94);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--gold);
+  border-bottom: 1px solid var(--accent);
   z-index: 100;
 }
 .top-inner {
@@ -44,7 +47,7 @@ a:hover { text-decoration: underline; }
   gap: 12px;
 }
 .brand {
-  color: var(--gold);
+  color: var(--trim);
   font-weight: 800;
   font-size: 19px;
   letter-spacing: 0.6px;
@@ -54,7 +57,7 @@ a:hover { text-decoration: underline; }
   flex-shrink: 0;
 }
 .brand:hover { text-decoration: none; opacity: 0.92; }
-.brand-logo { width: 34px; height: 34px; object-fit: contain; display: block; flex-shrink: 0; }
+.brand-logo { width: 34px; height: 34px; object-fit: contain; display: block; flex-shrink: 0; border-radius: 50%; }
 
 /* Hide full tab strip on mobile (replaced by bottom thumb dock); show on PC */
 .desktop-tabs {
@@ -71,13 +74,13 @@ a:hover { text-decoration: underline; }
   transition: color 0.15s, background 0.15s;
 }
 .desktop-tabs a:hover, .top-util a:not(.btn):hover {
-  color: var(--gold);
-  background: rgba(212, 175, 55, 0.08);
+  color: var(--trim);
+  background: rgba(139, 79, 224, 0.14);
   text-decoration: none;
 }
 .desktop-tabs a.active, .top-util a.active {
-  color: var(--gold);
-  background: rgba(212, 175, 55, 0.14);
+  color: var(--trim);
+  background: rgba(139, 79, 224, 0.22);
   font-weight: 700;
 }
 .top-util {
@@ -94,7 +97,7 @@ a:hover { text-decoration: underline; }
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(5, 5, 5, 0.96);
+  background: rgba(5, 5, 9, 0.96);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--line);
   display: grid;
@@ -115,7 +118,7 @@ a:hover { text-decoration: underline; }
   text-decoration: none;
 }
 .mobile-dock a svg { width: 20px; height: 20px; }
-.mobile-dock a.active { color: var(--gold); }
+.mobile-dock a.active { color: var(--trim); }
 
 /* Main Containers */
 .wrap {
@@ -131,12 +134,12 @@ a:hover { text-decoration: underline; }
 
 /* Landing Hero */
 .hero-brand { text-align: center; padding: 12px 0 8px; }
-.hero-logo { width: 176px; height: 176px; object-fit: contain; display: block; margin: 0 auto 2px; }
-.hero-title { font-size: 30px; font-weight: 900; letter-spacing: 3px; margin: 0; color: var(--gold); }
+.hero-logo { width: 176px; height: 176px; object-fit: contain; display: block; margin: 0 auto 2px; border-radius: 50%; }
+.hero-title { font-size: 30px; font-weight: 900; letter-spacing: 3px; margin: 0; color: var(--trim); }
 .hero-tagline { font-size: 17px; color: var(--text); margin: 6px auto 18px; max-width: 460px; }
 .hero-cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 
-/* Cards & Forms (16px inputs prevent unwanted iOS Safari auto-zoom) */
+/* Cards & Forms */
 .card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -148,7 +151,7 @@ input, textarea, select {
   width: 100%;
   padding: 11px 12px;
   margin: 6px 0 12px;
-  background: #0d0d0d;
+  background: var(--bg);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -158,14 +161,15 @@ input[type="checkbox"], input[type="radio"] {
   width: auto;
   padding: 0;
   margin: 0 6px 0 0;
+  accent-color: var(--accent);
 }
 input:focus, textarea:focus, select:focus {
   outline: none;
-  border-color: var(--gold);
+  border-color: var(--accent);
 }
 button, .btn {
-  background: var(--gold);
-  color: #000;
+  background: var(--accent);
+  color: var(--accent-text);
   border: 0;
   padding: 11px 18px;
   min-height: 42px;
@@ -182,15 +186,15 @@ button, .btn {
 button:hover, .btn:hover { opacity: 0.9; text-decoration: none; }
 .btn-ghost {
   background: transparent;
-  color: var(--gold);
-  border: 1px solid var(--gold);
+  color: var(--trim);
+  border: 1px solid var(--accent);
 }
 .muted { color: var(--muted); }
 .badge {
-  background: var(--gold);
-  color: #000;
+  background: var(--accent);
+  color: var(--accent-text);
   border-radius: 10px;
-  padding: 1px 7px;
+  padding: 1px 8px;
   font-size: 12px;
   font-weight: bold;
 }
@@ -201,18 +205,19 @@ video {
 }
 .pill {
   display: inline-block;
-  border: 1px solid var(--gold);
+  border: 1px solid var(--line);
   border-radius: 20px;
   padding: 3px 12px;
   margin: 2px;
   font-size: 13px;
-  background: rgba(212, 175, 55, 0.08);
+  color: var(--trim);
+  background: rgba(139, 79, 224, 0.12);
 }
-h1, h2, h3 { color: var(--gold); margin-top: 18px; margin-bottom: 10px; }
+h1, h2, h3 { color: var(--trim); margin-top: 18px; margin-bottom: 10px; }
 label { font-weight: 600; font-size: 14px; }
 details summary { outline: none; }
 .foot {
-  background: #050505;
+  background: var(--nav);
   border-top: 1px solid var(--line);
   padding: 20px 16px;
   text-align: center;
@@ -221,9 +226,9 @@ details summary { outline: none; }
   margin-top: 40px;
 }
 .foot a { color: var(--muted); margin: 0 6px; }
-.foot a:hover { color: var(--gold); }
+.foot a:hover { color: var(--trim); }
 
-/* Responsive Multi-Column Helpers (Stacked on Phone, Split on PC >= 900px) */
+/* Responsive Multi-Column Helpers */
 .split-layout {
   display: flex;
   flex-direction: column;
@@ -251,11 +256,11 @@ details summary { outline: none; }
   font-size: 14px;
   text-decoration: none;
 }
-.conv-item:hover { border-color: var(--gold); text-decoration: none; }
+.conv-item:hover { border-color: var(--accent); text-decoration: none; }
 .conv-item.active {
-  background: var(--gold);
-  color: #000;
-  border-color: var(--gold);
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
   font-weight: 700;
 }
 
@@ -268,7 +273,6 @@ details summary { outline: none; }
   .hero-logo { width: 210px; height: 210px; }
   .hero-title { font-size: 36px; }
 
-  /* Desktop 2-Column Split Layout (Connect, Profile, etc.) */
   .split-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
@@ -276,7 +280,6 @@ details summary { outline: none; }
     gap: 24px;
   }
 
-  /* Desktop Split-Screen Messenger */
   .chat-shell {
     display: grid;
     grid-template-columns: 290px minmax(0, 1fr);
@@ -307,14 +310,14 @@ details summary { outline: none; }
 .setup-progress {
   width: 100%;
   height: 6px;
-  background: #1c1c1c;
+  background: var(--card);
   border-radius: 999px;
   overflow: hidden;
   margin: 10px 0 6px;
 }
 .setup-progress-fill {
   height: 100%;
-  background: var(--gold);
+  background: var(--accent);
   transition: width 0.25s ease;
 }
 .setup-opt {
@@ -325,10 +328,10 @@ details summary { outline: none; }
   margin: 8px 0;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #111;
+  background: var(--bg);
   cursor: pointer;
 }
-.setup-opt:hover { border-color: var(--gold); }
+.setup-opt:hover { border-color: var(--accent); }
 .setup-opt input[type="checkbox"] { margin-top: 3px; flex-shrink: 0; }
 .setup-chips {
   display: flex;
@@ -347,14 +350,14 @@ details summary { outline: none; }
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #111;
+  background: var(--bg);
   color: var(--text);
   font-size: 13px;
   font-weight: 600;
   transition: all 0.15s;
 }
 .setup-chip input:checked + span {
-  background: var(--gold);
-  color: #000;
-  border-color: var(--gold);
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
 }

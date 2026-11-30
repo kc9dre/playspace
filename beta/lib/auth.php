@@ -163,7 +163,7 @@ function ps_header($title, $user=null, $wide=false, $seo=[]){
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title><?=ps_e($full_title)?></title>
-  <meta name="theme-color" content="#0d0d0d">
+  <meta name="theme-color" content="#0a0a10">
   <meta name="rating" content="adult">
   <meta name="RATING" content="RTA-5042-1996-1400-1577-RTA">
   <?php if($is_public): ?>
