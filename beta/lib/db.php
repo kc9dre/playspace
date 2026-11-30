@@ -58,19 +58,23 @@ function ps_db(){
   return $pdo;
 }
 
-// Lightweight one-time schema migration for existing live databases (adds SOR & ban columns if missing).
+// Lightweight one-time schema migration for existing live databases (adds SOR, ban & GDPR consent columns if missing).
 function ps_ensure_sor_schema(){
-  if(!empty($_SESSION['_sor_schema_ok'])) return;
+  if(!empty($_SESSION['_sor_schema_v2'])) return;
   $db = ps_db();
   $chk = $db->query("SHOW COLUMNS FROM users LIKE 'sor_checked'")->fetch();
   if(!$chk){
     $db->exec("ALTER TABLE users ADD COLUMN sor_checked TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN sor_checked_at DATETIME NULL, ADD COLUMN is_banned TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN ban_reason VARCHAR(255) NULL");
   }
+  $chkConsent = $db->query("SHOW COLUMNS FROM users LIKE 'privacy_consent_at'")->fetch();
+  if(!$chkConsent){
+    $db->exec("ALTER TABLE users ADD COLUMN privacy_consent_at DATETIME NULL");
+  }
   $chk2 = $db->query("SHOW COLUMNS FROM verification_submissions LIKE 'sor_checked'")->fetch();
   if(!$chk2){
     $db->exec("ALTER TABLE verification_submissions ADD COLUMN sor_checked TINYINT(1) NOT NULL DEFAULT 0");
   }
-  $_SESSION['_sor_schema_ok'] = 1;
+  $_SESSION['_sor_schema_v2'] = 1;
 }
 
 function ps_e($s){ return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }

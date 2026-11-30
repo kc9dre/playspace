@@ -5,6 +5,14 @@ RewriteEngine On
 RewriteCond %{HTTPS} off
 RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
 
+# Privacy & Security Headers (no-referrer prevents external links from leaking play-space.net URLs)
+<IfModule mod_headers.c>
+  Header always set Referrer-Policy "no-referrer"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+</IfModule>
+
 # No directory listing; block direct access to config
 Options -Indexes
 <FilesMatch "^(config\.php|\.htaccess)$">

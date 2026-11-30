@@ -11,6 +11,11 @@ if($user){
 }
 ps_header('Where real adults come to play — verified & free');
 ?>
+<?php if(!empty($_GET['account_deleted'])): ?>
+  <div class="card" style="border: 1px solid #28a745; text-align: center;">
+    <b style="color: #28a745;">Your account and personal data have been permanently erased.</b>
+  </div>
+<?php endif; ?>
 <div class="hero-brand">
   <img class="hero-logo" src="/assets/logo.png" alt="Play Space">
   <h1 class="hero-title">PLAY SPACE</h1>

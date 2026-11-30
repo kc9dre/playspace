@@ -13,21 +13,98 @@ $view_username = trim($_GET['u'] ?? '');
 $is_own_profile = empty($view_username) || (strtolower($view_username) === strtolower($user['username']));
 
 // -------------------------------------------------------------------------
-// POST HANDLERS (Own profile actions)
+// POST HANDLERS
 // -------------------------------------------------------------------------
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
   ps_check_csrf();
   $action = $_POST['action'] ?? 'save_profile';
 
+  // GDPR Art. 15 & 20: Right of Access & Data Portability (Machine-readable JSON export)
+  if($action === 'export_my_data'){
+    $uid = (int)$user['id'];
+    $export = [
+      'exported_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
+      'platform'        => 'Play Space (https://play-space.net)',
+      'account'         => [
+        'id'                  => $uid,
+        'username'            => $user['username'],
+        'email'               => $user['email'],
+        'dob_on_record'       => $user['dob'],
+        'verified_18_plus'    => (bool)$user['verified'],
+        'verified_at'         => $user['verified_at'],
+        'sor_checked'         => !empty($user['sor_checked']),
+        'sor_checked_at'      => $user['sor_checked_at'] ?? null,
+        'privacy_consent_at'  => $user['privacy_consent_at'] ?? null,
+        'created_at'          => $user['created_at'],
+      ],
+      'profile' => [
+        'display_name'   => $user['display_name'],
+        'bio'            => $user['bio'],
+        'role'           => $user['role'],
+        'show_age'       => !empty($user['age_display']),
+        'cat_cruising'   => !empty($user['cat_cruising']),
+        'cat_fwb'        => !empty($user['cat_fwb']),
+        'cat_social'     => !empty($user['cat_social']),
+        'cat_swingers'   => !empty($user['cat_swingers']),
+        'cat_kink'       => !empty($user['cat_kink']),
+        'explicit_optin' => !empty($user['explicit_optin']),
+      ],
+    ];
+
+    $q = function($sql) use ($db, $uid){
+      $st = $db->prepare($sql);
+      $st->execute([$uid]);
+      return $st->fetchAll();
+    };
+    $export['posts']           = $q('SELECT id, body, tags, participating, created_at FROM posts WHERE user_id=? ORDER BY id DESC');
+    $export['cruise_listings'] = $q('SELECT id, title, area, created_at FROM cruise_listings WHERE user_id=? ORDER BY id DESC');
+    $export['connect_ads']     = $q('SELECT id, title, body, participating, created_at FROM connect_ads WHERE user_id=? ORDER BY id DESC');
+    $export['events_hosted']   = $q('SELECT id, title, area, event_date, visibility, created_at FROM events WHERE user_id=? ORDER BY id DESC');
+    $export['messages_sent']   = $q('SELECT id, conversation_id, body, created_at FROM messages WHERE user_id=? ORDER BY id DESC');
+    $export['partner_links']   = ps_get_partners($uid);
+
+    $fname = 'play-space-data-' . preg_replace('/[^a-zA-Z0-9_-]/', '', $user['username']) . '.json';
+    header('Content-Type: application/json; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $fname . '"');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    echo json_encode($export, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    exit;
+  }
+
+  // GDPR Art. 17: Right to Erasure ("Delete My Account & All Data")
+  elseif($action === 'delete_my_account'){
+    if(trim($_POST['confirm_delete'] ?? '') !== 'DELETE'){
+      $err = 'Type DELETE in all caps to confirm permanent account and data erasure.';
+    } elseif(!empty($user['is_banned'])){
+      $err = 'Banned accounts cannot erase safety enforcement records.';
+    } else {
+      $uid = (int)$user['id'];
+      // Purge any remaining verification files/folder if present
+      $vdir = __DIR__ . '/private/verification/' . $uid;
+      if(is_dir($vdir)){
+        foreach(glob($vdir . '/*') ?: [] as $f){ if(is_file($f)) @unlink($f); }
+        @rmdir($vdir);
+      }
+      $db->prepare('DELETE FROM reports WHERE reporter_id=?')->execute([$uid]);
+      // ON DELETE CASCADE erases profiles, verification_submissions, posts, cruise_listings, connect_ads, events, event_rsvps, partner_links, conversation_members, messages
+      $db->prepare('DELETE FROM users WHERE id=? AND is_banned=0')->execute([$uid]);
+      $_SESSION = [];
+      if(session_status() === PHP_SESSION_ACTIVE) @session_destroy();
+      header('Location: /?account_deleted=1');
+      exit;
+    }
+  }
+
   // 1. Save profile details & category toggles
-  if($action === 'save_profile'){
+  elseif($action === 'save_profile'){
     $disp = trim($_POST['display_name'] ?? '');
     if($disp === '') $disp = $user['username'];
-    $db->prepare('UPDATE profiles SET display_name=?, bio=?, role=?, cat_cruising=?, cat_fwb=?, cat_social=?, cat_swingers=?, cat_kink=?, explicit_optin=? WHERE user_id=?')
+    $db->prepare('UPDATE profiles SET display_name=?, bio=?, role=?, age_display=?, cat_cruising=?, cat_fwb=?, cat_social=?, cat_swingers=?, cat_kink=?, explicit_optin=? WHERE user_id=?')
       ->execute([
         $disp,
         $_POST['bio'] ?? '',
         $_POST['role'] ?? '',
+        !empty($_POST['age_display']) ? 1 : 0,
         !empty($_POST['cat_cruising']) ? 1 : 0,
         !empty($_POST['cat_fwb']) ? 1 : 0,
         !empty($_POST['cat_social']) ? 1 : 0,
@@ -37,7 +114,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
         $user['id']
       ]);
     $msg = 'Profile updated.';
-    $user = ps_user(); // Refresh
+    $user = ps_user();
   }
 
   // 2. Send partner link request
@@ -54,7 +131,6 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
       } elseif(!$target['verified']){
         $err = 'Member must be verified before partner linking.';
       } else {
-        // Check if an existing link or pending request already exists
         $chk = $db->prepare('SELECT id, status FROM partner_links WHERE (requester_id=? AND partner_id=?) OR (requester_id=? AND partner_id=?)');
         $chk->execute([$user['id'], $target['id'], $target['id'], $user['id']]);
         $existing = $chk->fetch();
@@ -62,7 +138,6 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
           if($existing['status'] === 'accepted') $err = 'You are already linked with this partner.';
           elseif($existing['status'] === 'pending') $err = 'A partner request is already pending between you.';
           else {
-            // Re-open if previously declined
             $db->prepare("UPDATE partner_links SET requester_id=?, partner_id=?, status='pending' WHERE id=?")
               ->execute([$user['id'], $target['id'], $existing['id']]);
             $msg = 'Partner link request sent to ' . ps_e($target_name) . '.';
@@ -120,10 +195,17 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
 }
 
 // -------------------------------------------------------------------------
-// RENDER: VIEWING ANOTHER MEMBER'S PROFILE
+// RENDER: VIEWING ANOTHER MEMBER'S PROFILE (DOB is never queried or exposed)
 // -------------------------------------------------------------------------
 if(!$is_own_profile){
-  $stmt = $db->prepare("SELECT u.id, u.username, u.dob, u.verified, u.verified_at, p.* FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.username=?");
+  $stmt = $db->prepare("
+    SELECT u.id, u.username, u.verified,
+      CASE WHEN p.age_display = 1 THEN TIMESTAMPDIFF(YEAR, u.dob, CURDATE()) ELSE NULL END AS public_age,
+      p.display_name, p.bio, p.role, p.cat_cruising, p.cat_fwb, p.cat_social, p.cat_swingers, p.cat_kink
+    FROM users u
+    LEFT JOIN profiles p ON p.user_id = u.id
+    WHERE u.username = ? AND u.is_banned = 0
+  ");
   $stmt->execute([$view_username]);
   $member = $stmt->fetch();
 
@@ -135,13 +217,13 @@ if(!$is_own_profile){
   }
 
   $m_partners = ps_get_partners($member['id']);
-
   ps_header($member['display_name'] ?: $member['username'], $user);
 ?>
   <p><a href="/connect.php">&larr; Back to Directory</a></p>
   <h1><?=ps_e($member['display_name'] ?: $member['username'])?></h1>
   <p>
-    <span class="badge" style="background:#28a745; color:#fff;">Verified Member ✓</span>
+    <span class="badge" style="background:#28a745; color:#fff;">Verified 18+ ✓</span>
+    <?php if(!empty($member['public_age'])): ?> &bull; Age <?=(int)$member['public_age']?><?php endif; ?>
     <?php if($member['role']): ?> &bull; <b><?=ps_e($member['role'])?></b><?php endif; ?>
   </p>
 
@@ -169,7 +251,7 @@ if(!$is_own_profile){
 
     <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
       <a class="btn" href="/messages.php?dm=<?=$member['id']?>">Direct Message</a>
-      
+
       <form method="post" style="display:inline;">
         <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
         <input type="hidden" name="action" value="request_partner">
@@ -177,7 +259,7 @@ if(!$is_own_profile){
         <button class="btn btn-ghost">Request Partner Link</button>
       </form>
 
-      <a class="muted" style="margin-top: 10px; font-size: 13px;" href="/report.php?type=user&id=<?=$member['id']?>">Report Profile</a>
+      <a class="muted" style="align-self: center; font-size: 13px;" href="/report.php?type=user&amp;id=<?=$member['id']?>">Report Profile</a>
     </div>
   </div>
 <?php
@@ -186,13 +268,10 @@ if(!$is_own_profile){
 }
 
 // -------------------------------------------------------------------------
-// RENDER: OWN PROFILE
+// RENDER: OWN PROFILE (Exact DOB is hidden by design for privacy)
 // -------------------------------------------------------------------------
-
-// Query accepted partners
 $accepted_partners = ps_get_partners($user['id']);
 
-// Query incoming pending requests
 $in_reqs = $db->prepare("
   SELECT pl.id AS link_id, u.username, p.display_name, pl.created_at
   FROM partner_links pl
@@ -203,7 +282,6 @@ $in_reqs = $db->prepare("
 $in_reqs->execute([$user['id']]);
 $incoming = $in_reqs->fetchAll();
 
-// Query outgoing pending requests
 $out_reqs = $db->prepare("
   SELECT pl.id AS link_id, u.username, p.display_name, pl.created_at
   FROM partner_links pl
@@ -218,151 +296,176 @@ ps_header('Profile', $user, true);
 ?>
 <h1><?=ps_e($user['display_name'] ?: $user['username'])?></h1>
 <p>
-  <?=ps_e($user['verified'] ? 'Verified Member ✓' : 'Not verified yet')?>
-  &bull; DOB: <?=ps_e($user['dob'])?>
-  <?php if($user['verified_at']) echo ' &bull; Verified on ' . ps_e(date('M j, Y', strtotime($user['verified_at']))); ?>
+  <span class="badge" style="background:#28a745; color:#fff;"><?=ps_e($user['verified'] ? 'Verified 18+ ✓' : 'Unverified')?></span>
+  <?php if($user['verified_at']) echo ' &bull; <span class="muted">Verified ' . ps_e(date('M j, Y', strtotime($user['verified_at']))) . ' (birth date kept strictly private)</span>'; ?>
 </p>
 
 <?php if($msg): ?><p style="color: #28a745; font-weight: bold;"><?=ps_e($msg)?></p><?php endif; ?>
 <?php if($err): ?><p style="color: #dc3545; font-weight: bold;"><?=ps_e($err)?></p><?php endif; ?>
 
 <div class="split-layout">
-<section style="min-width:0;">
-<!-- Edit Profile Form -->
-<form method="post" class="card" style="margin-top:0;">
-  <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
-  <input type="hidden" name="action" value="save_profile">
-  
-  <label>Display Name
-    <input name="display_name" value="<?=ps_e($user['display_name'] ?? '')?>">
-  </label>
-  
-  <label>Bio / About You
-    <textarea name="bio" rows="3"><?=ps_e($user['bio'] ?? '')?></textarea>
-  </label>
-  
-  <label>Role / Seeking
-    <input name="role" value="<?=ps_e($user['role'] ?? '')?>" placeholder="e.g. Switch, Explorer, Discreet">
-  </label>
+  <section style="min-width: 0;">
+    <!-- Edit Profile Form -->
+    <form method="post" class="card" style="margin-top: 0;">
+      <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+      <input type="hidden" name="action" value="save_profile">
 
-  <p><b>Categories</b> &mdash; only what you turn on is visible to you:<br>
-    <label><input type="checkbox" name="cat_cruising" value="1" <?=!empty($user['cat_cruising'])?'checked':''?>> Cruising</label><br>
-    <label><input type="checkbox" name="cat_fwb" value="1" <?=!empty($user['cat_fwb'])?'checked':''?>> FWB</label><br>
-    <label><input type="checkbox" name="cat_social" value="1" <?=!empty($user['cat_social'])?'checked':''?>> Social</label><br>
-    <label><input type="checkbox" name="cat_swingers" value="1" <?=!empty($user['cat_swingers'])?'checked':''?>> Swingers</label><br>
-    <label><input type="checkbox" name="cat_kink" value="1" <?=!empty($user['cat_kink'])?'checked':''?>> Kink</label>
-  </p>
+      <label>Display Name
+        <input name="display_name" value="<?=ps_e($user['display_name'] ?? '')?>">
+      </label>
 
-  <label style="border-top: 1px solid var(--line); padding-top: 10px; display: block;">
-    <input type="checkbox" name="explicit_optin" value="1" <?=!empty($user['explicit_optin'])?'checked':''?>>
-    Opt in to explicit direct messaging (verified adults only, mutually agreed)
-  </label>
+      <label>Bio / About You <span class="muted" style="font-weight:normal; font-size:12px;">(Do not post medical records or third-party personal info)</span>
+        <textarea name="bio" rows="3"><?=ps_e($user['bio'] ?? '')?></textarea>
+      </label>
 
-  <p><button>Save Profile</button></p>
-</form>
-</section>
+      <label>Role / Seeking
+        <input name="role" value="<?=ps_e($user['role'] ?? '')?>" placeholder="e.g. Switch, Explorer, Discreet">
+      </label>
 
-<aside style="min-width:0;">
-<!-- Partner Linking Section -->
-<h2 style="margin-top:0;">Linked Partners</h2>
-<p class="muted">
-  Partner linking allows couples or poly groups to link profiles. Accounts never merge, and either partner can unlink anytime. Partner read-only access never gives access to private DMs.
-</p>
+      <label style="display: block; margin: 8px 0 12px;">
+        <input type="checkbox" name="age_display" value="1" <?=!empty($user['age_display'])?'checked':''?>>
+        Show my age in years on my profile <span class="muted" style="font-weight:normal;">(your exact birth date is never shown)</span>
+      </label>
 
-<!-- Incoming Requests -->
-<?php if(!empty($incoming)): ?>
-  <div class="card" style="border: 1px solid var(--gold);">
-    <b>Pending Partner Requests Received:</b>
-    <?php foreach($incoming as $inc): ?>
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-        <span><b><?=ps_e($inc['display_name'] ?: $inc['username'])?></b> (@<?=ps_e($inc['username'])?>)</span>
-        <div style="display: flex; gap: 6px;">
-          <form method="post" style="display: inline;">
-            <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
-            <input type="hidden" name="action" value="accept_partner">
-            <input type="hidden" name="link_id" value="<?=$inc['link_id']?>">
-            <button class="btn" style="padding: 6px 12px;">Accept</button>
-          </form>
-          <form method="post" style="display: inline;">
-            <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
-            <input type="hidden" name="action" value="decline_partner">
-            <input type="hidden" name="link_id" value="<?=$inc['link_id']?>">
-            <button class="btn btn-ghost" style="padding: 6px 12px;">Decline</button>
-          </form>
-        </div>
-      </div>
-    <?php endforeach; ?>
-  </div>
-<?php endif; ?>
+      <p><b>Categories</b> &mdash; only what you turn on is visible to you:<br>
+        <label><input type="checkbox" name="cat_cruising" value="1" <?=!empty($user['cat_cruising'])?'checked':''?>> Cruising</label><br>
+        <label><input type="checkbox" name="cat_fwb" value="1" <?=!empty($user['cat_fwb'])?'checked':''?>> FWB</label><br>
+        <label><input type="checkbox" name="cat_social" value="1" <?=!empty($user['cat_social'])?'checked':''?>> Social</label><br>
+        <label><input type="checkbox" name="cat_swingers" value="1" <?=!empty($user['cat_swingers'])?'checked':''?>> Swingers</label><br>
+        <label><input type="checkbox" name="cat_kink" value="1" <?=!empty($user['cat_kink'])?'checked':''?>> Kink</label>
+      </p>
 
-<!-- Outgoing Pending Requests -->
-<?php if(!empty($outgoing)): ?>
-  <div class="card">
-    <b>Outgoing Partner Requests (Pending Acceptance):</b>
-    <?php foreach($outgoing as $out): ?>
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-        <span>Pending with <b><?=ps_e($out['display_name'] ?: $out['username'])?></b></span>
-        <form method="post" style="display: inline;">
-          <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
-          <input type="hidden" name="action" value="cancel_partner_request">
-          <input type="hidden" name="link_id" value="<?=$out['link_id']?>">
-          <button class="btn btn-ghost" style="padding: 5px 10px; font-size: 13px;">Cancel</button>
-        </form>
-      </div>
-    <?php endforeach; ?>
-  </div>
-<?php endif; ?>
+      <label style="border-top: 1px solid var(--line); padding-top: 10px; display: block;">
+        <input type="checkbox" name="explicit_optin" value="1" <?=!empty($user['explicit_optin'])?'checked':''?>>
+        Opt in to explicit direct messaging (verified adults only, mutually agreed)
+      </label>
 
-<!-- Accepted Partners -->
-<?php if(!empty($accepted_partners)): ?>
-  <?php foreach($accepted_partners as $l): ?>
+      <p><button>Save Profile</button></p>
+    </form>
+
+    <!-- GDPR Self-Service Data Rights (Art. 15, 17, 20) -->
     <div class="card">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-        <div>
-          <b><?=ps_e($l['display_name'] ?: $l['username'])?></b> (@<?=ps_e($l['username'])?>)
-          <br><span class="muted" style="font-size: 13px;">Read-only view of your posts: <?= $l['read_only_view'] ? '<b style="color:var(--gold)">ON</b>' : 'OFF (default)' ?></span>
-        </div>
-        <div style="display: flex; gap: 6px;">
-          <form method="post" style="display: inline;">
-            <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
-            <input type="hidden" name="action" value="toggle_read_only">
-            <input type="hidden" name="link_id" value="<?=$l['id']?>">
-            <button class="btn btn-ghost" style="padding: 6px 10px; font-size: 12px;">
-              <?= $l['read_only_view'] ? 'Turn Read-Only OFF' : 'Turn Read-Only ON' ?>
-            </button>
-          </form>
+      <h2 style="margin-top: 0;">Privacy &amp; Your Data Rights</h2>
+      <p class="muted" style="font-size: 13px;">
+        Your exact date of birth is kept strictly private for 18+ compliance and is never displayed on profiles. You may download a full machine-readable copy of your data or permanently erase your account and all content at any time.
+      </p>
 
-          <form method="post" style="display: inline;" onsubmit="return confirm('Unlink partner? This will disconnect your profiles immediately.');">
-            <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
-            <input type="hidden" name="action" value="unlink_partner">
-            <input type="hidden" name="link_id" value="<?=$l['id']?>">
-            <button class="btn btn-ghost" style="padding: 6px 10px; font-size: 12px; color: #ff6b6b; border-color: #ff6b6b;">Unlink</button>
-          </form>
-        </div>
-      </div>
+      <form method="post" style="margin-bottom: 12px;">
+        <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+        <input type="hidden" name="action" value="export_my_data">
+        <button class="btn-ghost">Download My Data (JSON)</button>
+      </form>
+
+      <details style="margin-top: 10px;">
+        <summary style="cursor: pointer; color: #ff6b6b; font-size: 14px; font-weight: 600;">Delete My Account &amp; Erase All Data</summary>
+        <form method="post" style="margin-top: 10px;" onsubmit="return confirm('Permanently delete your account, profile, posts, ads, partner links, and messages? This cannot be undone.');">
+          <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+          <input type="hidden" name="action" value="delete_my_account">
+          <label style="font-size: 13px;">Type <code>DELETE</code> to confirm permanent erasure
+            <input name="confirm_delete" required placeholder="DELETE" autocomplete="off">
+          </label>
+          <button style="background: #dc3545; color: #fff;">Permanently Erase My Account</button>
+        </form>
+      </details>
     </div>
-  <?php endforeach; ?>
-<?php else: ?>
-  <p class="muted">No linked partners yet.</p>
-<?php endif; ?>
+  </section>
 
-<!-- Send Partner Request Form -->
-<details class="card" style="margin-top: 14px;">
-  <summary style="cursor: pointer; color: var(--gold); font-weight: bold;">+ Link a Significant Other / Partner</summary>
-  <form method="post" style="margin-top: 12px;">
-    <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
-    <input type="hidden" name="action" value="request_partner">
-    <label>Partner's exact username
-      <input name="partner_username" required placeholder="Enter their username">
-    </label>
-    <button>Send Partner Request</button>
-  </form>
-</details>
+  <aside style="min-width: 0;">
+    <h2 style="margin-top: 0;">Linked Partners</h2>
+    <p class="muted">
+      Partner linking allows couples or poly groups to link profiles. Accounts never merge, and either partner can unlink anytime. Partner read-only access never gives access to private DMs.
+    </p>
 
-<p class="muted" style="font-size: 13px; margin-top: 20px;">
-  Public profile pic is not required to be a face pic. Your verification selfie is private and never posted.
-</p>
-</aside>
+    <?php if(!empty($incoming)): ?>
+      <div class="card" style="border: 1px solid var(--gold);">
+        <b>Pending Partner Requests Received:</b>
+        <?php foreach($incoming as $inc): ?>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap;">
+            <span><b><?=ps_e($inc['display_name'] ?: $inc['username'])?></b> (@<?=ps_e($inc['username'])?>)</span>
+            <div style="display: flex; gap: 6px;">
+              <form method="post" style="display: inline;">
+                <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+                <input type="hidden" name="action" value="accept_partner">
+                <input type="hidden" name="link_id" value="<?=$inc['link_id']?>">
+                <button class="btn" style="padding: 6px 12px;">Accept</button>
+              </form>
+              <form method="post" style="display: inline;">
+                <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+                <input type="hidden" name="action" value="decline_partner">
+                <input type="hidden" name="link_id" value="<?=$inc['link_id']?>">
+                <button class="btn btn-ghost" style="padding: 6px 12px;">Decline</button>
+              </form>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+
+    <?php if(!empty($outgoing)): ?>
+      <div class="card">
+        <b>Outgoing Partner Requests (Pending Acceptance):</b>
+        <?php foreach($outgoing as $out): ?>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+            <span>Pending with <b><?=ps_e($out['display_name'] ?: $out['username'])?></b></span>
+            <form method="post" style="display: inline;">
+              <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+              <input type="hidden" name="action" value="cancel_partner_request">
+              <input type="hidden" name="link_id" value="<?=$out['link_id']?>">
+              <button class="btn btn-ghost" style="padding: 5px 10px; font-size: 13px;">Cancel</button>
+            </form>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+
+    <?php if(!empty($accepted_partners)): ?>
+      <?php foreach($accepted_partners as $l): ?>
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <b><?=ps_e($l['display_name'] ?: $l['username'])?></b> (@<?=ps_e($l['username'])?>)
+              <br><span class="muted" style="font-size: 13px;">Read-only view of your posts: <?= $l['read_only_view'] ? '<b style="color:var(--gold)">ON</b>' : 'OFF (default)' ?></span>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <form method="post" style="display: inline;">
+                <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+                <input type="hidden" name="action" value="toggle_read_only">
+                <input type="hidden" name="link_id" value="<?=$l['id']?>">
+                <button class="btn btn-ghost" style="padding: 6px 10px; font-size: 12px;">
+                  <?= $l['read_only_view'] ? 'Turn Read-Only OFF' : 'Turn Read-Only ON' ?>
+                </button>
+              </form>
+
+              <form method="post" style="display: inline;" onsubmit="return confirm('Unlink partner? This will disconnect your profiles immediately.');">
+                <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+                <input type="hidden" name="action" value="unlink_partner">
+                <input type="hidden" name="link_id" value="<?=$l['id']?>">
+                <button class="btn btn-ghost" style="padding: 6px 10px; font-size: 12px; color: #ff6b6b; border-color: #ff6b6b;">Unlink</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      <?php endforeach; ?>
+    <?php else: ?>
+      <p class="muted">No linked partners yet.</p>
+    <?php endif; ?>
+
+    <details class="card" style="margin-top: 14px;">
+      <summary style="cursor: pointer; color: var(--gold); font-weight: bold;">+ Link a Significant Other / Partner</summary>
+      <form method="post" style="margin-top: 12px;">
+        <input type="hidden" name="csrf" value="<?=ps_csrf()?>">
+        <input type="hidden" name="action" value="request_partner">
+        <label>Partner's exact username
+          <input name="partner_username" required placeholder="Enter their username">
+        </label>
+        <button>Send Partner Request</button>
+      </form>
+    </details>
+
+    <p class="muted" style="font-size: 13px; margin-top: 20px;">
+      Public profile pic is not required to be a face pic. Your verification selfie is private and never posted.
+    </p>
+  </aside>
 </div>
 
 <?php ps_footer(); ?>
