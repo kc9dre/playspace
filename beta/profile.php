@@ -119,8 +119,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
 
     try {
       $stmt_save = $db->prepare("
-        INSERT INTO profiles (user_id, display_name, bio, role, age_display, cat_cruising, cat_fwb, cat_social, cat_swingers, cat_kink, explicit_optin)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO profiles (user_id, display_name, bio, role, age_display, cat_cruising, cat_fwb, cat_social, cat_swingers, cat_kink, explicit_optin, setup_completed)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         ON DUPLICATE KEY UPDATE
           display_name=VALUES(display_name),
           bio=VALUES(bio),
@@ -131,7 +131,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
           cat_social=VALUES(cat_social),
           cat_swingers=VALUES(cat_swingers),
           cat_kink=VALUES(cat_kink),
-          explicit_optin=VALUES(explicit_optin)
+          explicit_optin=VALUES(explicit_optin),
+          setup_completed=1
       ");
       $stmt_save->execute([
         $user['id'], $disp, $bio, $role, $age_disp,
@@ -330,10 +331,13 @@ $outgoing = $out_reqs->fetchAll();
 ps_header('Profile', $user, true);
 ?>
 <h1><?=ps_e($user['display_name'] ?: $user['username'])?></h1>
-<p>
-  <span class="badge" style="background:#28a745; color:#fff;"><?=ps_e($user['verified'] ? 'Verified 18+ ✓' : 'Unverified')?></span>
-  <span class="muted"> &bull; Email &amp; birth date are strictly hidden from all members</span>
-</p>
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+  <p style="margin: 0;">
+    <span class="badge" style="background:#28a745; color:#fff;"><?=ps_e($user['verified'] ? 'Verified 18+ ✓' : 'Unverified')?></span>
+    <span class="muted"> &bull; Email &amp; birth date are strictly hidden from all members</span>
+  </p>
+  <a class="btn btn-ghost" style="padding: 6px 12px; min-height: 34px; font-size: 13px;" href="/setup.php">Guided Profile Setup</a>
+</div>
 
 <?php if($msg): ?><p style="color: #28a745; font-weight: bold;"><?=ps_e($msg)?></p><?php endif; ?>
 <?php if($err): ?><p style="color: #dc3545; font-weight: bold;"><?=ps_e($err)?></p><?php endif; ?>

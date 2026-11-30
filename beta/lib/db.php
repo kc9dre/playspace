@@ -60,7 +60,7 @@ function ps_db(){
 
 // Lightweight one-time schema migration for existing live databases (adds SOR, ban, consent & widens profile text columns).
 function ps_ensure_sor_schema(){
-  if(!empty($_SESSION['_sor_schema_v3'])) return;
+  if(!empty($_SESSION['_sor_schema_v4'])) return;
   try {
     $db = ps_db();
     $chk = $db->query("SHOW COLUMNS FROM users LIKE 'sor_checked'")->fetch();
@@ -79,9 +79,13 @@ function ps_ensure_sor_schema(){
     if(!$chkAge){
       $db->exec("ALTER TABLE profiles ADD COLUMN age_display TINYINT NULL DEFAULT 0");
     }
+    $chkSetup = $db->query("SHOW COLUMNS FROM profiles LIKE 'setup_completed'")->fetch();
+    if(!$chkSetup){
+      $db->exec("ALTER TABLE profiles ADD COLUMN setup_completed TINYINT(1) NOT NULL DEFAULT 0");
+    }
     // Widen role (was VARCHAR(40), which caused MySQL 1406 HTTP 500 when typing >40 chars!) and display_name
     $db->exec("ALTER TABLE profiles MODIFY COLUMN display_name VARCHAR(120) NOT NULL, MODIFY COLUMN role VARCHAR(500) DEFAULT ''");
-    $_SESSION['_sor_schema_v3'] = 1;
+    $_SESSION['_sor_schema_v4'] = 1;
   } catch (Throwable $e) {
     // Never crash page load if ALTER privilege is restricted
   }

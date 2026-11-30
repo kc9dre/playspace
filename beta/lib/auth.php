@@ -18,7 +18,7 @@ require_once __DIR__.'/db.php';
 function ps_user(){
   if(empty($_SESSION['uid'])) return null;
   ps_ensure_sor_schema();
-  $s=ps_db()->prepare('SELECT u.*,p.display_name,p.bio,p.role,p.height_in,p.age_display,p.cat_cruising,p.cat_fwb,p.cat_social,p.cat_swingers,p.cat_kink,p.explicit_optin FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=?');
+  $s=ps_db()->prepare('SELECT u.*,p.display_name,p.bio,p.role,p.height_in,p.age_display,p.cat_cruising,p.cat_fwb,p.cat_social,p.cat_swingers,p.cat_kink,p.explicit_optin,p.setup_completed FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=?');
   $s->execute([$_SESSION['uid']]);
   $row = $s->fetch() ?: null;
   if($row && !empty($row['is_banned'])){

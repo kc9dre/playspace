@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   cat_cruising TINYINT(1) DEFAULT 1, cat_fwb TINYINT(1) DEFAULT 1, cat_social TINYINT(1) DEFAULT 1,
   cat_swingers TINYINT(1) DEFAULT 0, cat_kink TINYINT(1) DEFAULT 0,
   explicit_optin TINYINT(1) DEFAULT 0,
+  setup_completed TINYINT(1) NOT NULL DEFAULT 0,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS verification_submissions (

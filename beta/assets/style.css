@@ -302,3 +302,59 @@ details summary { outline: none; }
     padding-right: 6px;
   }
 }
+
+/* Guided Interview Profile Setup */
+.setup-progress {
+  width: 100%;
+  height: 6px;
+  background: #1c1c1c;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+.setup-progress-fill {
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.25s ease;
+}
+.setup-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #111;
+  cursor: pointer;
+}
+.setup-opt:hover { border-color: var(--gold); }
+.setup-opt input[type="checkbox"] { margin-top: 3px; flex-shrink: 0; }
+.setup-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.setup-chip {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  margin: 0;
+}
+.setup-chip input { display: none; }
+.setup-chip span {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #111;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+.setup-chip input:checked + span {
+  background: var(--gold);
+  color: #000;
+  border-color: var(--gold);
+}

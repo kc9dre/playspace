@@ -5,6 +5,12 @@ ps_require_verified();
 $user = ps_user();
 $db = ps_db();
 
+// Show the guided interview setup once for brand-new verified members with an empty profile
+if(empty($user['setup_completed']) && trim((string)($user['bio'] ?? '')) === '' && trim((string)($user['role'] ?? '')) === ''){
+  header('Location: /setup.php');
+  exit;
+}
+
 $partners = ps_get_partners($user['id']);
 
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
