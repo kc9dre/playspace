@@ -9,7 +9,33 @@ if($user){
   header('Location: /verify.php');
   exit;
 }
-ps_header('Where real adults come to play — verified & free');
+$ld = json_encode([
+  '@context' => 'https://schema.org',
+  '@graph'   => [
+    [
+      '@type'       => 'WebSite',
+      'name'        => 'Play Space',
+      'alternateName' => 'PlaySpace',
+      'url'         => 'https://play-space.net/',
+      'description' => 'Where real adults come to play — verified & free. Authentic 18+ adult social community with live-camera verification, free messaging, zero bots, zero coins, and zero ads.',
+    ],
+    [
+      '@type'  => 'Organization',
+      'name'   => 'Play Space',
+      'url'    => 'https://play-space.net/',
+      'logo'   => 'https://play-space.net/assets/logo.png',
+      'slogan' => 'Where real adults come to play — verified & free.',
+    ],
+  ],
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+ps_header('Where real adults come to play — verified & free', null, false, [
+  'public'      => true,
+  'canonical'   => '/',
+  'full_title'  => 'Play Space — 18+ Verified Adult Social Community | Free Messaging, Zero Bots',
+  'description' => 'Where real adults come to play — verified & free. Join Play Space, the 18+ live-verified adult social, FWB, cruising, swingers, and kink community with free DMs, zero coins, and zero fake profiles.',
+  'json_ld'     => $ld,
+]);
 ?>
 <?php if(!empty($_GET['account_deleted'])): ?>
   <div class="card" style="border: 1px solid #28a745; text-align: center;">

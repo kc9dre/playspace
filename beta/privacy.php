@@ -1,7 +1,12 @@
 <?php
 require_once __DIR__.'/lib/auth.php';
 $user = ps_user();
-ps_header('Privacy Policy', $user);
+ps_header('Privacy Policy', $user, false, [
+  'public'      => true,
+  'canonical'   => '/privacy.php',
+  'full_title'  => 'Privacy Policy — Play Space | Auto-Delete Verification & Strict Discretion',
+  'description' => 'How Play Space protects member privacy: immediate auto-deletion of ID and selfie verification images, hidden email and birth date, zero ad trackers, and self-service data deletion.',
+]);
 ?>
 <h1>Privacy Policy</h1>
 <div class="card">

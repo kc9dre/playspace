@@ -27,7 +27,13 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     }
   }
 }
-$user=ps_user(); ps_header('Sign up',$user); ?>
+$user=ps_user();
+ps_header('Sign up', $user, false, [
+  'public'      => true,
+  'canonical'   => '/auth/register.php',
+  'full_title'  => 'Create Account (18+) — Play Space | Verified Adult Community',
+  'description' => 'Create your free Play Space 18+ account. Live-camera verified real adults only, auto-deleted verification photos, free direct messaging, zero coins, and zero bots.',
+]); ?>
 <h1>Create your account</h1>
 <p class="muted">18+ only. Your email and date of birth are strictly restricted — never shown on profiles or shared with other members — and your live-camera ID and selfie are permanently deleted immediately upon review.</p>
 <?php if($err) echo '<p><b style="color:#ff6b6b;">'.ps_e($err).'</b></p>'; ?>

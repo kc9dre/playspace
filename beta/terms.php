@@ -1,7 +1,12 @@
 <?php
 require_once __DIR__.'/lib/auth.php';
 $user = ps_user();
-ps_header('Terms of Service', $user);
+ps_header('Terms of Service', $user, false, [
+  'public'      => true,
+  'canonical'   => '/terms.php',
+  'full_title'  => 'Terms of Service — Play Space (18+ Verified Adult Community)',
+  'description' => 'Read the Play Space Terms of Service: strictly 18+ live-camera verification, zero fake profiles, sex offender registry screening, free messaging, and community safety rules.',
+]);
 ?>
 <h1>Terms of Service</h1>
 <div class="card">

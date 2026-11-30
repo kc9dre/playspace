@@ -1,11 +1,16 @@
 User-agent: *
 Allow: /$
+Allow: /assets/
+Allow: /auth/register.php
+Allow: /auth/login.php
 Allow: /terms.php
 Allow: /privacy.php
+Allow: /sitemap.xml
 Disallow: /admin/
-Disallow: /auth/
+Disallow: /auth/logout.php
 Disallow: /private/
 Disallow: /uploads/
+Disallow: /lib/
 Disallow: /feed.php
 Disallow: /cruise.php
 Disallow: /connect.php
@@ -14,3 +19,5 @@ Disallow: /messages.php
 Disallow: /profile.php
 Disallow: /verify.php
 Disallow: /report.php
+
+Sitemap: https://play-space.net/sitemap.xml

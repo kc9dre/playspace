@@ -70,11 +70,19 @@ function ps_nav_active($needle){
   return (strpos($cur, $needle) !== false) ? 'active' : '';
 }
 
-function ps_header($title, $user=null, $wide=false){
+function ps_header($title, $user=null, $wide=false, $seo=[]){
   if($user){
     header('Cache-Control: private, no-store, no-cache, must-revalidate');
   }
   $c = ps_config();
+  $site_name = $c['site_name'] ?? 'Play Space';
+  $base_url = rtrim($c['site_url'] ?? 'https://play-space.net', '/');
+  $is_public = !$user && !empty($seo['public']);
+  $full_title = $seo['full_title'] ?? ($title . ' — ' . $site_name);
+  $desc = $seo['description'] ?? 'Play Space is an authentic 18+ verified adult social community — real people, free messaging, cruising, FWB, social, swingers, and kink connections with zero bots, zero coins, and zero ads.';
+  $canon_path = $seo['canonical'] ?? '/';
+  $canon_url = $base_url . $canon_path;
+  $og_img = $base_url . '/assets/og-card.jpg';
   $GLOBALS['_ps_header_user'] = $user;
   $pending_ver = $GLOBALS['ps_pending'] ?? null;
   $open_rep = null;
@@ -93,7 +101,33 @@ function ps_header($title, $user=null, $wide=false){
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title><?=ps_e($title)?> — <?=ps_e($c['site_name']??'Play Space')?></title>
+  <title><?=ps_e($full_title)?></title>
+  <meta name="theme-color" content="#0d0d0d">
+  <meta name="rating" content="adult">
+  <meta name="RATING" content="RTA-5042-1996-1400-1577-RTA">
+  <?php if($is_public): ?>
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="description" content="<?=ps_e($desc)?>">
+    <link rel="canonical" href="<?=ps_e($canon_url)?>">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="<?=ps_e($site_name)?>">
+    <meta property="og:title" content="<?=ps_e($full_title)?>">
+    <meta property="og:description" content="<?=ps_e($desc)?>">
+    <meta property="og:url" content="<?=ps_e($canon_url)?>">
+    <meta property="og:image" content="<?=ps_e($og_img)?>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Play Space — Where real adults come to play — verified &amp; free.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?=ps_e($full_title)?>">
+    <meta name="twitter:description" content="<?=ps_e($desc)?>">
+    <meta name="twitter:image" content="<?=ps_e($og_img)?>">
+    <?php if(!empty($seo['json_ld'])): ?>
+      <script type="application/ld+json"><?=$seo['json_ld']?></script>
+    <?php endif; ?>
+  <?php else: ?>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+  <?php endif; ?>
   <link rel="icon" type="image/png" href="/assets/favicon.png">
   <link rel="apple-touch-icon" href="/assets/favicon.png">
   <link rel="stylesheet" href="/assets/style.css">

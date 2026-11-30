@@ -19,7 +19,13 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     $err='Wrong username/email or password.';
   }
 }
-$user=ps_user(); ps_header('Log in',$user); ?>
+$user=ps_user();
+ps_header('Log in', $user, false, [
+  'public'      => true,
+  'canonical'   => '/auth/login.php',
+  'full_title'  => 'Member Log In — Play Space',
+  'description' => 'Log in to Play Space — where real verified adults (18+) connect with free messaging, zero coins, and zero ads.',
+]); ?>
 <h1>Log in</h1><?php if($err) echo '<p><b style="color:#ff6b6b;">'.ps_e($err).'</b></p>'; ?>
 <form method="post"><input type="hidden" name="csrf" value="<?=ps_csrf()?>">
 <label>Username or email<input name="login" required></label>
