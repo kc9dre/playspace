@@ -71,6 +71,9 @@ function ps_nav_active($needle){
 }
 
 function ps_header($title, $user=null, $wide=false){
+  if($user){
+    header('Cache-Control: private, no-store, no-cache, must-revalidate');
+  }
   $c = ps_config();
   $GLOBALS['_ps_header_user'] = $user;
   $pending_ver = $GLOBALS['ps_pending'] ?? null;

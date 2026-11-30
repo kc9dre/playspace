@@ -26,14 +26,30 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
   exit;
 }
 
-$posts = $db->query("
+$raw_posts = $db->query("
   SELECT p.*, u.username, pr.display_name
   FROM posts p
   JOIN users u ON u.id = p.user_id
   LEFT JOIN profiles pr ON pr.user_id = u.id
+  WHERE u.is_banned = 0
   ORDER BY p.created_at DESC
-  LIMIT 50
+  LIMIT 80
 ")->fetchAll();
+
+// Filter posts by the viewer's enabled category toggles (Swingers & Kink are opt-in only)
+$posts = [];
+foreach($raw_posts as $rp){
+  if((int)$rp['user_id'] !== (int)$user['id'] && trim($rp['tags'] ?? '') !== ''){
+    $tl = strtolower($rp['tags']);
+    if(strpos($tl, 'kink') !== false && empty($user['cat_kink'])) continue;
+    if(strpos($tl, 'swinger') !== false && empty($user['cat_swingers'])) continue;
+    if(strpos($tl, 'cruis') !== false && empty($user['cat_cruising'])) continue;
+    if(strpos($tl, 'fwb') !== false && empty($user['cat_fwb'])) continue;
+    if(strpos($tl, 'social') !== false && empty($user['cat_social'])) continue;
+  }
+  $posts[] = $rp;
+  if(count($posts) >= 50) break;
+}
 
 ps_header('Feed', $user);
 ?>

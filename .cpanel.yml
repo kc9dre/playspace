@@ -9,11 +9,12 @@ deployment:
     - /bin/cp -Rf beta/private $DEPLOYPATH/
     - /bin/cp -Rf beta/uploads $DEPLOYPATH/
     - /bin/cp -f beta/.htaccess $DEPLOYPATH/.htaccess
+    - /bin/cp -f beta/lib/.htaccess $DEPLOYPATH/lib/.htaccess
     - /bin/cp -f beta/private/.htaccess $DEPLOYPATH/private/.htaccess
     - /bin/cp -f beta/uploads/.htaccess $DEPLOYPATH/uploads/.htaccess
     - /bin/cp -f beta/*.php $DEPLOYPATH/
     - /bin/cp -f beta/robots.txt $DEPLOYPATH/robots.txt
     - /bin/cp -f beta/config.php.example $DEPLOYPATH/
     - /bin/chmod 755 $DEPLOYPATH $DEPLOYPATH/admin $DEPLOYPATH/assets $DEPLOYPATH/auth $DEPLOYPATH/lib
-    - /bin/chmod 644 $DEPLOYPATH/.htaccess $DEPLOYPATH/robots.txt $DEPLOYPATH/*.php $DEPLOYPATH/config.php.example $DEPLOYPATH/admin/*.php $DEPLOYPATH/assets/* $DEPLOYPATH/auth/*.php $DEPLOYPATH/lib/*.php
+    - /bin/chmod 644 $DEPLOYPATH/.htaccess $DEPLOYPATH/lib/.htaccess $DEPLOYPATH/robots.txt $DEPLOYPATH/*.php $DEPLOYPATH/config.php.example $DEPLOYPATH/admin/*.php $DEPLOYPATH/assets/* $DEPLOYPATH/auth/*.php $DEPLOYPATH/lib/*.php
     - /bin/chmod 700 $DEPLOYPATH/private $DEPLOYPATH/uploads

@@ -297,7 +297,7 @@ ps_header('Profile', $user, true);
 <h1><?=ps_e($user['display_name'] ?: $user['username'])?></h1>
 <p>
   <span class="badge" style="background:#28a745; color:#fff;"><?=ps_e($user['verified'] ? 'Verified 18+ ✓' : 'Unverified')?></span>
-  <?php if($user['verified_at']) echo ' &bull; <span class="muted">Verified ' . ps_e(date('M j, Y', strtotime($user['verified_at']))) . ' (birth date kept strictly private)</span>'; ?>
+  <span class="muted"> &bull; Email &amp; birth date are strictly hidden from all members</span>
 </p>
 
 <?php if($msg): ?><p style="color: #28a745; font-weight: bold;"><?=ps_e($msg)?></p><?php endif; ?>
