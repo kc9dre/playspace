@@ -173,7 +173,7 @@ function ps_footer(){
 </main>
 <footer class="foot">
   <p><b style="color:var(--gold);">Play Space</b> &mdash; Where real adults come to play &mdash; verified &amp; free.</p>
-  <p>18+ only &bull; No ads &bull; No coins &bull; No fake profiles</p>
+  <p>18+ only &bull; Data is never sold &bull; No ads &bull; No coins &bull; No fake profiles</p>
   <p><a href="/terms.php">Terms of Service</a> &bull; <a href="/privacy.php">Privacy Policy</a></p>
 </footer>
 <?php if($user): ?>

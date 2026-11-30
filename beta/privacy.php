@@ -9,6 +9,12 @@ ps_header('Privacy Policy', $user, false, [
 ]);
 ?>
 <h1>Privacy Policy</h1>
+<div class="card" style="border: 1px solid var(--gold);">
+  <h2 style="margin-top: 0;">Our Binding Data Guarantee: Never Sold &amp; Strictly Limited Use</h2>
+  <p style="margin-bottom: 0;">
+    <b>Play Space will NEVER sell, rent, trade, license, or share your personal data with data brokers, advertisers, or any third party for commercial purposes.</b> All verification information and live-camera captures are used <b>strictly and exclusively</b> to verify legal <b>18+ age eligibility</b> and <b>Sex Offender (SO) registry status</b>, and both images are permanently deleted the moment that check is completed.
+  </p>
+</div>
 <div class="card">
   <h2>1. Strictly Restricted Account Information</h2>
   <ul>

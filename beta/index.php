@@ -56,7 +56,7 @@ ps_header('Where real adults come to play — verified & free', null, false, [
   <h2>The Play Space Standard</h2>
   <ul>
     <li><b>100% Verified Adults (18+):</b> Mandatory live-camera ID &amp; selfie check plus public sex offender registry screening. No bots, no fake profiles, no commercial scams.</li>
-    <li><b>Auto-Delete Privacy Guarantee:</b> Your government ID and selfie are permanently erased from our servers the moment a verification decision is made.</li>
+    <li><b>Never Sold &amp; Auto-Delete Guarantee:</b> Your data is <b>never sold</b> and verification info is used <b>only</b> to verify 18+ age and Sex Offender registry status &mdash; your ID and selfie are permanently erased the moment a decision is made.</li>
     <li><b>Truly Free Messaging:</b> No coins, no token fees, no paywalled chat, and no creator subscriptions.</li>
     <li><b>Discreet &amp; Safe:</b> Public feeds and profiles remain non-explicit. Intimate media is strictly confined to private direct messages between verified adults who have mutually opted in.</li>
     <li><b>Partner &amp; Poly Linking:</b> Link profiles with your significant other(s) while keeping completely independent accounts.</li>

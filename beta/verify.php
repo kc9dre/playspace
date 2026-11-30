@@ -79,6 +79,9 @@ ps_header('Verify — Live Camera Only', $user, true);
   <p>
     <b>Step 1:</b> Government photo ID (rear camera on phone, or webcam on PC). <b>Step 2:</b> Live facial selfie.
   </p>
+  <p style="margin: 8px 0; color: var(--gold); font-size: 14px;">
+    <b>Privacy Guarantee:</b> Your data is <b>never sold</b> and is used <b>exclusively</b> to verify 18+ age and Sex Offender (SO) registry status &mdash; both images are permanently deleted immediately upon review.
+  </p>
   <p class="muted" style="margin-bottom: 0;">
     <b>On a PC without a sharp webcam?</b> Stay signed in right here, log into <code>play-space.net</code> on your phone to snap your ID &amp; selfie, and this PC screen will unlock automatically as soon as you're approved! No photo-library uploads or files are ever accepted, and both images auto-delete upon decision.
   </p>

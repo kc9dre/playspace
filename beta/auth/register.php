@@ -35,7 +35,7 @@ ps_header('Sign up', $user, false, [
   'description' => 'Create your free Play Space 18+ account. Live-camera verified real adults only, auto-deleted verification photos, free direct messaging, zero coins, and zero bots.',
 ]); ?>
 <h1>Create your account</h1>
-<p class="muted">18+ only. Your email and date of birth are strictly restricted — never shown on profiles or shared with other members — and your live-camera ID and selfie are permanently deleted immediately upon review.</p>
+<p class="muted">18+ only. <b>Your data is never sold</b> and verification info is used <b>solely</b> to verify 18+ age and Sex Offender (SO) registry status before your ID and selfie images are permanently deleted. Your email and birth date are never shown to other members.</p>
 <?php if($err) echo '<p><b style="color:#ff6b6b;">'.ps_e($err).'</b></p>'; ?>
 <form method="post" class="card"><input type="hidden" name="csrf" value="<?=ps_csrf()?>">
 <label>Username<input name="username" required></label>
